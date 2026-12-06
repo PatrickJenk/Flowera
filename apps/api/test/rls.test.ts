@@ -233,6 +233,43 @@ describe('Projekte und Zeiterfassung (flowera_app)', () => {
   });
 });
 
+describe('Konfigurationsversionen und Dateien', () => {
+  it('Versionen sind unveränderlich und für die Datenebene unsichtbar', async () => {
+    const { rows } = await platformPool.query('SELECT count(*)::int AS n FROM tenant_config_versions');
+    expect(rows[0].n).toBeGreaterThanOrEqual(2);
+    expect(await pgCode(platformPool.query("UPDATE tenant_config_versions SET note = 'x'"))).toBe('42501');
+    expect(await pgCode(platformPool.query('DELETE FROM tenant_config_versions'))).toBe('42501');
+    expect(await pgCode(platformPool.query('DELETE FROM tenant_assets'))).toBe('42501');
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('SELECT * FROM tenant_config_versions')))).toBe('42501');
+  });
+
+  it('Mitglieder sehen nur Dateien des eigenen Mandanten und können keine anlegen', async () => {
+    const png = Buffer.from('89504e470d0a1a0a00', 'hex');
+    const insert = (tenantId: string) =>
+      platformPool.query(
+        "INSERT INTO tenant_assets (tenant_id, kind, content_type, data, byte_size, sha256) VALUES ($1, 'logo', 'image/png', $2, $3, repeat('a', 64))",
+        [tenantId, png, png.length],
+      );
+    await insert(ids.energy);
+    await insert(ids.engineering);
+    const visible = await asTenant(ids.energy, (c) => c.query('SELECT DISTINCT tenant_id FROM tenant_assets'));
+    expect(visible.rows.map((r) => r.tenant_id)).toEqual([ids.energy]);
+    const write = asTenant(ids.energy, (c) =>
+      c.query(
+        "INSERT INTO tenant_assets (tenant_id, kind, content_type, data, byte_size, sha256) VALUES ($1, 'logo', 'image/png', $2, 9, repeat('a', 64))",
+        [ids.energy, png],
+      ),
+    );
+    expect(await pgCode(write)).toBe('42501');
+    // Grössenangabe muss zum Inhalt passen, nur erlaubte Typen
+    const wrongSize = platformPool.query(
+      "INSERT INTO tenant_assets (tenant_id, kind, content_type, data, byte_size, sha256) VALUES ($1, 'logo', 'image/svg+xml', $2, 1, repeat('a', 64))",
+      [ids.energy, png],
+    );
+    expect(await pgCode(wrongSize)).toBe('23514');
+  });
+});
+
 describe('Kontrollebene (flowera_platform)', () => {
   it('hat keinen Zugriff auf Fachdaten', async () => {
     for (const table of ['contacts', 'projects', 'time_entries']) {

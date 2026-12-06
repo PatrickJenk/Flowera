@@ -1,6 +1,7 @@
 import type { TemplateKey } from '@flowera/contracts';
 import { ALL_PERMISSIONS, registry } from '@flowera/module-registry';
 import type { Tx } from '../db/db.service.js';
+import { snapshotTenantConfig } from './config-versions.js';
 
 /**
  * Systemrollen jedes Mandanten. Sie sind nicht veränderbar.
@@ -26,6 +27,8 @@ export interface ProvisionInput {
   brandColor: string;
   isDemo?: boolean;
   admin: { email: string; displayName: string };
+  /** Person, die den Mandanten in Flowera Studio erstellt (Konfigurationsversion 1). */
+  actorId?: string | null;
 }
 
 /**
@@ -61,6 +64,7 @@ export async function provisionTenant(tx: Tx, input: ProvisionInput) {
     data: enable.map((key) => ({ tenantId: tenant.id, moduleKey: key, version: registry.get(key)!.version, enabled: true })),
   });
   const adminMembership = await addMember(tx, tenant.id, input.admin, roles.get('admin')!, input.isDemo ?? false);
+  await snapshotTenantConfig(tx, tenant.id, 'create', { actorId: input.actorId ?? null });
   return { tenant, roles, enabledModules: enable, plannedModules: planned, adminMembership };
 }
 

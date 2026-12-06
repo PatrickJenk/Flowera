@@ -21,6 +21,8 @@ export async function createApp(config: AppConfig, options: { logger?: false } =
   app.use(helmet());
   app.use(cookieParser());
   app.useBodyParser('json', { limit: '256kb' });
+  // Bild-Uploads (Logo) als Rohdaten; Typ und Grösse prüft der Service anhand der Dateisignatur.
+  app.useBodyParser('raw', { type: ['image/png', 'image/jpeg', 'image/webp', 'application/octet-stream'], limit: '1mb' });
   app.use(csrfOriginCheck(config.webOrigin));
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();

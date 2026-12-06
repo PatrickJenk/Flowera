@@ -39,6 +39,14 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 | PUT | `/studio/tenants/{id}/modules/{moduleKey}` | Plattform-Admin |
 | POST | `/studio/tenants/{id}/members` | Plattform-Admin |
 | PATCH | `/studio/tenants/{id}/members/{membershipId}` | Plattform-Admin |
+| GET | `/studio/tenants/{id}/config` | Plattform-Admin (aktuelle Konfiguration und Versionen) |
+| POST | `/studio/tenants/{id}/config/preview` | Plattform-Admin |
+| POST | `/studio/tenants/{id}/config` | Plattform-Admin (`expectedVersion` Pflicht, 409 `CONFIG_VERSION_CONFLICT`) |
+| GET | `/studio/tenants/{id}/config/versions/{version}/preview` | Plattform-Admin |
+| POST | `/studio/tenants/{id}/config/versions/{version}/restore` | Plattform-Admin |
+| POST | `/studio/tenants/{id}/logo` | Plattform-Admin, Rohdaten `image/png`, `image/jpeg`, `image/webp` (≤ 256 KB) |
+| GET | `/studio/tenants/{id}/assets/{assetId}` | Plattform-Admin |
+| GET | `/t/{slug}/logo` | Mitglied |
 | GET | `/t/{slug}/context`, `/t/{slug}/dashboard` | Mitglied |
 | GET | `/t/{slug}/members` | `core.members.read` |
 | PATCH | `/t/{slug}/members/{id}` | `core.members.manage` |

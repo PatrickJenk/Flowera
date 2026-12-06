@@ -2,7 +2,7 @@
 
 Modulare, mandantenfähige ERP Plattform für Schweizer KMU. *Software that grows with you.*
 
-Stand: **Meilenstein 2 (Projekte und Zeiterfassung)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
+Stand: **Meilenstein 3 (Konfigurationsversionen, Logo, Entra ID Vorbereitung)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
 
 ## Schnellstart (Windows)
 
@@ -59,4 +59,4 @@ docs                     Konzepte, ADRs (docs/adr), Backlog
 
 ## Dokumentation
 
-[ARCHITECTURE](ARCHITECTURE.md) · [SETUP](SETUP.md) · [SECURITY](SECURITY.md) · [TESTING](TESTING.md) · [API](API_DOCUMENTATION.md) · [DECISIONS](DECISIONS.md) · [ROADMAP](ROADMAP.md) · [BACKLOG](BACKLOG.md) · [STATUS](DEVELOPMENT_STATUS.md) · [CHANGELOG](CHANGELOG.md)
+[ARCHITECTURE](ARCHITECTURE.md) · [SETUP](SETUP.md) · [SECURITY](SECURITY.md) · [TESTING](TESTING.md) · [API](API_DOCUMENTATION.md) · [DECISIONS](DECISIONS.md) · [ROADMAP](ROADMAP.md) · [BACKLOG](BACKLOG.md) · [STATUS](DEVELOPMENT_STATUS.md) · [CHANGELOG](CHANGELOG.md) · [Entra ID](docs/ENTRA_ID.md)

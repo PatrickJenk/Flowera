@@ -14,6 +14,7 @@ export interface TenantContext {
   slug: string;
   name: string;
   brandColor: string;
+  logoAssetId: string | null;
   membershipId: string;
   roleId: string;
   roleName: string;

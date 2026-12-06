@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0 · Meilenstein 3 Konfigurationsversionen, Logo, Entra ID (2026-12-06)
+
+### Hinzugefügt
+- Versionierte Mandantenkonfiguration in Flowera Studio:
+  - Umfang: Name, Markenfarbe, Module, Logo
+  - Vorschau mit Unterschieden und Abhängigkeitsprüfung
+  - Veröffentlichen mit optimistischer Sperre
+  - Rücksetzen auf frühere Versionen als neue Version
+  - lückenlose, unveränderliche Historie, auch für Einzeländerungen
+- Logo-Upload pro Mandant:
+  - PNG, JPEG, WebP bis 256 KB, Typprüfung per Dateisignatur
+  - Auslieferung mit strikten Headern, Anzeige im Kundenportal
+- OIDC:
+  - konfigurierbarer Claim für die E-Mail-Bestätigung (`OIDC_EMAIL_VERIFIED_CLAIM`, Entra ID: `xms_edov`)
+  - optionale `amr`-Pflicht für Plattform-Administratoren (`OIDC_ADMIN_REQUIRED_AMR`)
+- `docs/ENTRA_ID.md` (Einrichtung, Kontoverknüpfung, MFA, Checkliste), ADR 0008, docs/Meilenstein_3.md
+- Migration `0004_config_versions_assets`:
+  - Tabellen mit RLS und reinen Anfüge-Grants
+  - Ausgangsversion für bestehende Mandanten
+  - Fremdschlüssel gegen fremde Logos
+- Tests: 12 neue Integrationstests (Konfiguration, Logo, OIDC, Datenbank), 1 Registry-Test, 1 Browsertest
+
 ## 0.2.0 · Meilenstein 2 Projekte und Zeiterfassung (2026-12-06)
 
 ### Hinzugefügt

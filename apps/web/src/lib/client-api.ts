@@ -13,8 +13,8 @@ export class ApiClientError extends Error {
   }
 }
 
-/** Zustandsändernde Aufrufe aus dem Browser (gleicher Origin, Session-Cookie). */
-export async function apiSend<T = void>(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+/** Aufrufe aus dem Browser (gleicher Origin, Session-Cookie), v. a. zustandsändernde. */
+export async function apiSend<T = void>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {

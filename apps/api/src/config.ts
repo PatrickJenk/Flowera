@@ -14,6 +14,16 @@ const envSchema = z.object({
   OIDC_ISSUER: z.url().optional(),
   OIDC_CLIENT_ID: z.string().min(1).optional(),
   OIDC_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Claim für die E-Mail-Bestätigung; Entra ID: z. B. `xms_edov` (siehe docs/ENTRA_ID.md). */
+  OIDC_EMAIL_VERIFIED_CLAIM: z
+    .string()
+    .regex(/^[A-Za-z_][A-Za-z0-9_]{0,39}$/)
+    .default('email_verified'),
+  /** Falls gesetzt: Plattform-Administratoren brauchen diesen Wert im `amr` Claim (z. B. `mfa`). */
+  OIDC_ADMIN_REQUIRED_AMR: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,40}$/)
+    .optional(),
   SESSION_TTL_HOURS: z.coerce.number().min(1).max(24).default(12),
   SESSION_IDLE_MINUTES: z.coerce
     .number()
@@ -34,7 +44,13 @@ export interface AppConfig {
   databaseAppUrl: string;
   databasePlatformUrl: string;
   devAuth: boolean;
-  oidc: { issuer: string; clientId: string; clientSecret: string } | null;
+  oidc: {
+    issuer: string;
+    clientId: string;
+    clientSecret: string;
+    emailVerifiedClaim: string;
+    adminRequiredAmr: string | null;
+  } | null;
   sessionTtlMs: number;
   sessionIdleMs: number;
   rateLimitPerMinute: number;
@@ -57,7 +73,13 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   const oidc =
     e.OIDC_ISSUER && e.OIDC_CLIENT_ID && e.OIDC_CLIENT_SECRET
-      ? { issuer: e.OIDC_ISSUER, clientId: e.OIDC_CLIENT_ID, clientSecret: e.OIDC_CLIENT_SECRET }
+      ? {
+          issuer: e.OIDC_ISSUER,
+          clientId: e.OIDC_CLIENT_ID,
+          clientSecret: e.OIDC_CLIENT_SECRET,
+          emailVerifiedClaim: e.OIDC_EMAIL_VERIFIED_CLAIM,
+          adminRequiredAmr: e.OIDC_ADMIN_REQUIRED_AMR ?? null,
+        }
       : null;
   const devAuth = e.FLOWERA_DEV_AUTH === 'enabled';
   if (devAuth) {

@@ -9,7 +9,10 @@ import { USERS, ownerClient, resetDatabase, startApp } from './helpers.js';
  * End-to-End Test des OIDC Authorization Code Flows (PKCE, state, nonce) gegen einen
  * echten, lokal gestarteten OpenID Provider (oidc-provider, nur Test).
  */
-const ACCOUNTS: Record<string, { email: string; email_verified: boolean }> = {
+const ACCOUNTS: Record<string, { email: string; email_verified: boolean; xms_edov?: boolean }> = {
+  'sub-studio': { email: USERS.studio, email_verified: true, xms_edov: true },
+  // Entra ID Muster: email_verified fehlt bzw. false, Domain-Bestätigung über xms_edov
+  'sub-marco': { email: USERS.energyMember, email_verified: false, xms_edov: true },
   'sub-anna': { email: USERS.energyAdmin, email_verified: true },
   'sub-lea': { email: USERS.energyViewer, email_verified: false },
   'sub-fremd': { email: 'fremd@unbekannt.example', email_verified: true },
@@ -24,25 +27,29 @@ const freePort = () =>
   });
 
 let app: INestApplication;
+let strictApp: INestApplication;
 let issuerServer: http.Server;
 let webOrigin: string;
+/** Zweite Instanz mit MFA-Pflicht für Plattform-Admins und Entra-ID-Claim für E-Mail-Bestätigung. */
+let strictOrigin: string;
 
 beforeAll(async () => {
   await resetDatabase();
-  const [issuerPort, apiPort] = [await freePort(), await freePort()];
+  const [issuerPort, apiPort, strictPort] = [await freePort(), await freePort(), await freePort()];
   const issuer = `http://127.0.0.1:${issuerPort}`;
   webOrigin = `http://127.0.0.1:${apiPort}`;
+  strictOrigin = `http://127.0.0.1:${strictPort}`;
   const provider = new Provider(issuer, {
     clients: [
       {
         client_id: 'flowera-test',
         client_secret: 'nur-fuer-tests',
-        redirect_uris: [`${webOrigin}/api/v1/auth/oidc/callback`],
+        redirect_uris: [`${webOrigin}/api/v1/auth/oidc/callback`, `${strictOrigin}/api/v1/auth/oidc/callback`],
         response_types: ['code'],
         grant_types: ['authorization_code'],
       },
     ],
-    claims: { openid: ['sub'], email: ['email', 'email_verified'] },
+    claims: { openid: ['sub'], email: ['email', 'email_verified', 'xms_edov'] },
     cookies: { keys: ['nur-fuer-tests'] },
     findAccount: (_ctx, sub) => (ACCOUNTS[sub] ? { accountId: sub, claims: () => ({ sub, ...ACCOUNTS[sub] }) } : undefined),
   });
@@ -55,10 +62,21 @@ beforeAll(async () => {
     OIDC_CLIENT_SECRET: 'nur-fuer-tests',
   });
   await app.listen(apiPort, '127.0.0.1');
+  strictApp = await startApp({
+    WEB_ORIGIN: strictOrigin,
+    FLOWERA_DEV_AUTH: 'disabled',
+    OIDC_ISSUER: issuer,
+    OIDC_CLIENT_ID: 'flowera-test',
+    OIDC_CLIENT_SECRET: 'nur-fuer-tests',
+    OIDC_ADMIN_REQUIRED_AMR: 'mfa',
+    OIDC_EMAIL_VERIFIED_CLAIM: 'xms_edov',
+  });
+  await strictApp.listen(strictPort, '127.0.0.1');
 });
 
 afterAll(async () => {
   await app?.close();
+  await strictApp?.close();
   issuerServer?.close();
 });
 
@@ -83,15 +101,15 @@ class Browser {
   }
 
   /** Meldet sich mit `sub` beim Provider an und liefert die finale Weiterleitung von Flowera. */
-  async login(sub: string): Promise<string> {
-    let res = await this.fetch(`${webOrigin}/api/v1/auth/oidc/login`);
+  async login(sub: string, origin = webOrigin): Promise<string> {
+    let res = await this.fetch(`${origin}/api/v1/auth/oidc/login`);
     expect(res.status).toBe(302);
     for (let step = 0; step < 20; step++) {
       const location = res.headers.get('location');
       if (res.status >= 300 && res.status < 400 && location) {
         const next = new URL(location, res.url).href;
         res = await this.fetch(next);
-        if (next.startsWith(`${webOrigin}/api/v1/auth/oidc/callback`)) return res.headers.get('location') ?? '';
+        if (next.startsWith(`${origin}/api/v1/auth/oidc/callback`)) return res.headers.get('location') ?? '';
         continue;
       }
       const html = await res.text();
@@ -132,6 +150,30 @@ describe('OIDC Anmeldung', () => {
   it('verknüpft keine Konten über unbestätigte E-Mail-Adressen', async () => {
     const browser = new Browser();
     expect(await browser.login('sub-lea')).toBe(`${webOrigin}/login?fehler=unbekannt`);
+  });
+
+  it('verlangt MFA (amr) für Plattform-Administratoren, wenn konfiguriert', async () => {
+    const studio = new Browser();
+    // Der Testprovider liefert kein amr=mfa: Zugang zu Flowera Studio wird verweigert.
+    expect(await studio.login('sub-studio', strictOrigin)).toBe(`${strictOrigin}/login?fehler=mfa`);
+    expect((await studio.fetch(`${strictOrigin}/api/v1/auth/me`)).status).toBe(401);
+    // Ohne Pflicht (Standard) ist die Anmeldung möglich
+    expect(await new Browser().login('sub-studio')).toBe(`${webOrigin}/`);
+    const prisma = ownerClient();
+    const denied = await prisma.auditEvent.findFirst({
+      where: { action: 'auth.login', result: 'denied', metadata: { path: ['reason'], equals: 'mfa' } },
+    });
+    expect(denied).not.toBeNull();
+    await prisma.$disconnect();
+  });
+
+  it('verwendet den konfigurierten Claim für die E-Mail-Bestätigung (Entra ID: xms_edov)', async () => {
+    // Standard-Claim email_verified=false: keine Verknüpfung
+    expect(await new Browser().login('sub-marco')).toBe(`${webOrigin}/login?fehler=unbekannt`);
+    // Mit OIDC_EMAIL_VERIFIED_CLAIM=xms_edov wird verknüpft (kein Plattform-Admin, daher ohne MFA-Pflicht)
+    const browser = new Browser();
+    expect(await browser.login('sub-marco', strictOrigin)).toBe(`${strictOrigin}/`);
+    expect(await (await browser.fetch(`${strictOrigin}/api/v1/auth/me`)).json()).toMatchObject({ email: USERS.energyMember });
   });
 
   it('lehnt Callbacks ohne passenden Anmeldezustand ab', async () => {

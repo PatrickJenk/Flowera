@@ -34,8 +34,13 @@ const apiEnv = {
   OIDC_ISSUER: env.OIDC_ISSUER ?? '',
   OIDC_CLIENT_ID: env.OIDC_CLIENT_ID ?? '',
   OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET ?? '',
+  OIDC_EMAIL_VERIFIED_CLAIM: env.OIDC_EMAIL_VERIFIED_CLAIM ?? '',
+  OIDC_ADMIN_REQUIRED_AMR: env.OIDC_ADMIN_REQUIRED_AMR ?? '',
 };
-for (const key of ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET']) if (!apiEnv[key]) delete apiEnv[key];
+// Leere Werte entfernen, damit die Standardwerte der API gelten.
+for (const key of ['OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'OIDC_EMAIL_VERIFIED_CLAIM', 'OIDC_ADMIN_REQUIRED_AMR']) {
+  if (!apiEnv[key]) delete apiEnv[key];
+}
 
 const children = [];
 const start = (name, command, args, options) => {

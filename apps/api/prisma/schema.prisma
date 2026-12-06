@@ -94,21 +94,25 @@ model Session {
 }
 
 model Tenant {
-  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug        String         @unique
-  name        String
-  templateKey String         @map("template_key")
-  status      TenantStatus   @default(active)
-  brandColor  String         @default("#0F766E") @map("brand_color")
-  isDemo      Boolean        @default(false) @map("is_demo")
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  roles       Role[]
-  memberships Membership[]
-  modules     TenantModule[]
-  contacts    Contact[]
-  projects    Project[]
-  timeEntries TimeEntry[]
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug           String                @unique
+  name           String
+  templateKey    String                @map("template_key")
+  status         TenantStatus          @default(active)
+  brandColor     String                @default("#0F766E") @map("brand_color")
+  /// Aktuelles Logo; Fremdschlüssel (id, logo_asset_id) -> tenant_assets(tenant_id, id) nur in SQL (Migration 0004).
+  logoAssetId    String?               @map("logo_asset_id") @db.Uuid
+  isDemo         Boolean               @default(false) @map("is_demo")
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles          Role[]
+  memberships    Membership[]
+  modules        TenantModule[]
+  contacts       Contact[]
+  projects       Project[]
+  timeEntries    TimeEntry[]
+  configVersions TenantConfigVersion[]
+  assets         TenantAsset[]
 
   @@map("tenants")
 }
@@ -262,4 +266,39 @@ model TimeEntry {
   @@index([tenantId, projectId])
   @@index([tenantId, status])
   @@map("time_entries")
+}
+
+/// Unveränderliche Versionen der Mandantenkonfiguration (Kontrollebene, nur INSERT und SELECT).
+model TenantConfigVersion {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version     Int
+  /// create, migration, publish, restore, tenant, module
+  source      String
+  note        String?
+  /// TenantConfig (packages/contracts/src/config.ts)
+  config      Json
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, version])
+  @@map("tenant_config_versions")
+}
+
+/// Kleine Dateien eines Mandanten (aktuell Logos), signaturgeprüft.
+model TenantAsset {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  kind        String
+  contentType String   @map("content_type")
+  data        Bytes
+  byteSize    Int      @map("byte_size")
+  sha256      String
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, id])
+  @@map("tenant_assets")
 }

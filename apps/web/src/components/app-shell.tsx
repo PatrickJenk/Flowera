@@ -21,11 +21,23 @@ interface AppShellProps {
   user: { displayName: string; detail: string };
   switchHref?: string;
   brandColor?: string;
+  /** Logo des Mandanten (gleicher Origin); wird auf weissem Grund angezeigt. */
+  contextLogoUrl?: string | null;
   children: ReactNode;
 }
 
 /** Grundlayout mit Sidebar-Navigation; auf kleinen Bildschirmen als ausklappbares Menü. */
-export function AppShell({ homeHref, contextLabel, contextName, sections, user, switchHref, brandColor, children }: AppShellProps) {
+export function AppShell({
+  homeHref,
+  contextLabel,
+  contextName,
+  sections,
+  user,
+  switchHref,
+  brandColor,
+  contextLogoUrl,
+  children,
+}: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -42,6 +54,10 @@ export function AppShell({ homeHref, contextLabel, contextName, sections, user, 
           <Image src="/brand/flowera-logo-negativ.svg" alt="Flowera" width={350} height={120} priority className="h-auto w-full" />
         </Link>
         <div className="mt-4 rounded-md bg-white/5 px-3 py-2.5">
+          {contextLogoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- geschützte API-Ressource (Session), keine Bildoptimierung
+            <img src={contextLogoUrl} alt={`Logo ${contextName}`} className="mb-2 h-10 max-w-full rounded bg-white object-contain p-1" />
+          )}
           <p className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">{contextLabel}</p>
           <p className="truncate text-sm font-semibold text-white" title={contextName}>
             {contextName}

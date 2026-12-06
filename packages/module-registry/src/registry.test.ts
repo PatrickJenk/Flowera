@@ -40,6 +40,24 @@ describe('validateRegistry', () => {
   });
 });
 
+describe('checkModuleSet', () => {
+  const r = new ModuleRegistry([m('core-x'), m('base'), m('child', ['base']), m('later', [], 'planned')], []);
+  it('akzeptiert vollständige Mengen und meldet alle Probleme', () => {
+    expect(r.checkModuleSet(['base', 'child'])).toEqual({ ok: true });
+    expect(r.checkModuleSet([])).toEqual({ ok: true });
+    expect(r.checkModuleSet(['child', 'later', 'x'])).toEqual({
+      ok: false,
+      problems: [
+        { module: 'child', reason: 'missing-dependencies', modules: ['base'] },
+        { module: 'later', reason: 'planned', modules: ['later'] },
+        { module: 'x', reason: 'unknown', modules: ['x'] },
+      ],
+    });
+    expect(registry.checkModuleSet(['core'])).toMatchObject({ ok: false, problems: [{ reason: 'core' }] });
+    expect(registry.checkModuleSet(['contacts', 'projects', 'time'])).toEqual({ ok: true });
+  });
+});
+
 describe('Aktivierung', () => {
   const r = new ModuleRegistry([m('base'), m('child', ['base']), m('grandchild', ['child']), m('later', [], 'planned')], []);
   it('verlangt aktive Abhängigkeiten', () => {

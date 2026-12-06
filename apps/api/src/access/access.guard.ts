@@ -84,6 +84,7 @@ export class AccessGuard implements CanActivate {
       slug: tenant.slug,
       name: tenant.name,
       brandColor: tenant.brandColor,
+      logoAssetId: tenant.logoAssetId,
       membershipId: membership.id,
       roleId: role.id,
       roleName: role.name,

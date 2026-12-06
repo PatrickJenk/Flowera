@@ -7,6 +7,8 @@ export interface OidcIdentity {
   subject: string;
   email: string | null;
   emailVerified: boolean;
+  /** Authentisierungsmethoden laut ID Token (z. B. `pwd`, `mfa`). */
+  amr: string[];
 }
 
 export interface OidcLoginState {
@@ -82,18 +84,21 @@ export class OidcService {
     const claims = tokens.claims();
     if (!claims) throw new Error('ID Token fehlt');
     let email: unknown = claims.email;
-    let emailVerified: unknown = claims.email_verified;
+    const verifiedClaim = this.config.oidc!.emailVerifiedClaim;
+    let emailVerified: unknown = claims[verifiedClaim];
     if (typeof email !== 'string') {
       // Viele Provider liefern E-Mail-Claims nur über den Userinfo-Endpunkt (an `sub` gebunden).
       const userInfo = await oidc.fetchUserInfo(configuration, tokens.access_token, claims.sub);
       email = userInfo.email;
-      emailVerified = userInfo.email_verified;
+      emailVerified = userInfo[verifiedClaim];
     }
     return {
       issuer: claims.iss,
       subject: claims.sub,
       email: typeof email === 'string' ? email.toLowerCase() : null,
-      emailVerified: emailVerified === true,
+      // Einige Provider liefern boolesche Claims als Text.
+      emailVerified: emailVerified === true || emailVerified === 'true',
+      amr: Array.isArray(claims.amr) ? claims.amr.filter((v): v is string => typeof v === 'string') : [],
     };
   }
 }

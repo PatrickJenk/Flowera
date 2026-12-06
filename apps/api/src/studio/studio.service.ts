@@ -15,11 +15,12 @@ import { AuditService } from '../common/audit.service.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
 import { PlatformDb, type Tx } from '../db/db.service.js';
+import { snapshotTenantConfig } from '../tenancy/config-versions.js';
 import { addMember, provisionTenant } from '../tenancy/provision.js';
 
 type CreateTenant = z.output<typeof createTenantSchema>;
 
-const ACTIVATION_MESSAGES = {
+export const ACTIVATION_MESSAGES = {
   unknown: 'Unbekanntes Modul',
   planned: 'Dieses Modul ist geplant und noch nicht verfügbar',
   core: 'Kernmodule sind immer aktiv',
@@ -60,7 +61,7 @@ export class StudioService {
       throw conflict('SLUG_TAKEN', 'Dieser Kurzname ist bereits vergeben');
     }
     return this.db.client.$transaction(async (tx) => {
-      const result = await provisionTenant(tx, input);
+      const result = await provisionTenant(tx, { ...input, actorId: ctx.user?.id ?? null });
       await this.audit.platformEvent(
         ctx,
         {
@@ -164,7 +165,13 @@ export class StudioService {
     const before = await this.db.client.tenant.findUnique({ where: { id } });
     if (!before) throw notFound('Mandant nicht gefunden');
     await this.db.client.$transaction(async (tx) => {
+      await this.lockTenant(tx, id);
       await tx.tenant.update({ where: { id }, data: input });
+      // Name und Markenfarbe sind Teil der versionierten Konfiguration, der Status nicht.
+      const configChanged =
+        (input.name !== undefined && input.name !== before.name) ||
+        (input.brandColor !== undefined && input.brandColor.toUpperCase() !== before.brandColor);
+      if (configChanged) await snapshotTenantConfig(tx, id, 'tenant', { actorId: ctx.user?.id ?? null });
       await this.audit.platformEvent(
         ctx,
         { action: 'tenant.update', objectType: 'tenant', objectId: id, tenantId: id, metadata: { fields: Object.keys(input) } },
@@ -190,6 +197,10 @@ export class StudioService {
         where: { tenantId_moduleKey: { tenantId, moduleKey } },
         create: { tenantId, moduleKey, version: manifest.version, enabled },
         update: { enabled, version: manifest.version },
+      });
+      await snapshotTenantConfig(tx, tenantId, 'module', {
+        actorId: ctx.user?.id ?? null,
+        note: `${manifest.name} ${enabled ? 'aktiviert' : 'deaktiviert'}`,
       });
       await this.audit.platformEvent(
         ctx,

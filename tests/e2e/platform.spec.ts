@@ -82,7 +82,7 @@ test('Studio: Mandant erstellen, Modul sperren und wieder aktivieren', async ({ 
   await shot(page, '06-neuer-mandant');
   await page.getByRole('button', { name: 'Mandant erstellen' }).click();
   await expect(page.getByRole('heading', { name: 'Gemeindewerke Test' })).toBeVisible();
-  await expect(page.getByText('Mandant erstellt')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Mandant erstellt' })).toBeVisible();
   await expectAccessible(page);
   await shot(page, '07-mandant-detail');
 
@@ -141,4 +141,28 @@ test('Mobile Navigation', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Kontakte' }).click();
   await expect(page.getByRole('heading', { name: 'Kontakte' })).toBeVisible();
   await shot(page, '11-mobile');
+});
+
+test('Studio: Konfiguration mit Vorschau veröffentlichen und zurücksetzen', async ({ page }) => {
+  await loginAs(page, 'Studio Admin');
+  await page.getByRole('link', { name: 'Demo Ingenieure GmbH' }).click();
+  const panel = page.getByRole('region', { name: 'Konfiguration', exact: true });
+  await panel.getByRole('textbox', { name: 'Name', exact: true }).fill('Demo Ingenieure GmbH (Pilot)');
+  await panel.getByLabel('Zeiterfassung').uncheck();
+  await panel.getByLabel('Projekte').uncheck();
+  await panel.getByRole('button', { name: 'Vorschau' }).click();
+  await expect(panel.getByText('Name: «Demo Ingenieure GmbH» → «Demo Ingenieure GmbH (Pilot)»')).toBeVisible();
+  await expect(panel.getByText('Zeiterfassung deaktivieren')).toBeVisible();
+  await expectAccessible(page);
+  await shot(page, '16-konfiguration-vorschau');
+  await panel.getByRole('button', { name: 'Veröffentlichen' }).click();
+  await expect(page.getByRole('heading', { name: 'Demo Ingenieure GmbH (Pilot)' })).toBeVisible();
+  await expect(page.getByText('Aktuelle Version: 2')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Rücksetzen auf Version 1 prüfen' }).click();
+  await expect(page.getByText('Projekte aktivieren')).toBeVisible();
+  await page.getByRole('button', { name: 'Auf Version 1 zurücksetzen' }).click();
+  await expect(page.getByRole('heading', { name: 'Demo Ingenieure GmbH', exact: true })).toBeVisible();
+  await expect(page.getByText('Aktuelle Version: 3')).toBeVisible();
+  await expect(page.getByText('Zurückgesetzt auf Version 1')).toBeVisible();
 });

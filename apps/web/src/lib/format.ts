@@ -38,6 +38,9 @@ export const AUDIT_LABELS: Record<string, string> = {
   'time.submit': 'Zeit eingereicht',
   'time.approve': 'Zeit freigegeben',
   'time.reject': 'Zeit zurückgewiesen',
+  'config.publish': 'Konfiguration veröffentlicht',
+  'config.restore': 'Konfiguration zurückgesetzt',
+  'asset.upload': 'Logo hochgeladen',
   'access.denied': 'Zugriff verweigert',
   'auth.login': 'Anmeldung',
 };

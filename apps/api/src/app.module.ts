@@ -16,6 +16,7 @@ import { HealthController } from './health.controller.js';
 import { ProjectsController } from './projects/projects.controller.js';
 import { ProjectsService } from './projects/projects.service.js';
 import { StudioController } from './studio/studio.controller.js';
+import { ConfigService } from './studio/config.service.js';
 import { StudioService } from './studio/studio.service.js';
 import { TenantController } from './tenant/tenant.controller.js';
 import { TenantService } from './tenant/tenant.service.js';
@@ -55,6 +56,7 @@ export class AppModule {
         SessionService,
         OidcService,
         StudioService,
+        ConfigService,
         TenantService,
         ContactsService,
         ProjectsService,

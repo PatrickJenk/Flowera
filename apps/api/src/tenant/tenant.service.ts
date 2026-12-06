@@ -32,12 +32,30 @@ export class TenantService {
   context(ctx: FloweraRequestContext): TenantContextInfo {
     const t = tenantOf(ctx);
     return {
-      tenant: { id: t.id, slug: t.slug, name: t.name, brandColor: t.brandColor },
+      tenant: {
+        id: t.id,
+        slug: t.slug,
+        name: t.name,
+        brandColor: t.brandColor,
+        // Version im Pfad: neues Logo umgeht den Browser-Cache.
+        logoUrl: t.logoAssetId ? `/api/v1/t/${t.slug}/logo?v=${t.logoAssetId}` : null,
+      },
       user: { id: ctx.user!.id, displayName: ctx.user!.displayName, email: ctx.user!.email },
       role: { id: t.roleId, name: t.roleName },
       permissions: t.permissions,
       navigation: registry.navigation(t.enabledModules, t.permissions),
     };
+  }
+
+  /** Aktuelles Logo des eigenen Mandanten (RLS: nur Dateien dieses Mandanten sichtbar). */
+  async logo(ctx: FloweraRequestContext): Promise<{ contentType: string; data: Uint8Array }> {
+    const t = tenantOf(ctx);
+    if (!t.logoAssetId) throw notFound('Kein Logo hinterlegt');
+    return this.db.run(t.id, async (tx) => {
+      const asset = await tx.tenantAsset.findUnique({ where: { id: t.logoAssetId! }, select: { contentType: true, data: true } });
+      if (!asset) throw notFound('Kein Logo hinterlegt');
+      return asset;
+    });
   }
 
   async dashboard(ctx: FloweraRequestContext): Promise<DashboardData> {

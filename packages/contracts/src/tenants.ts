@@ -63,6 +63,8 @@ export interface TenantBranding {
   slug: string;
   name: string;
   brandColor: string;
+  /** Pfad zum Logo (gleicher Origin, nur für Mitglieder) oder null. */
+  logoUrl: string | null;
 }
 
 export interface Role {

@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { type UpdateMemberInput, paginationQuerySchema, roleInputSchema, updateMemberSchema } from '@flowera/contracts';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { TenantAccess } from '../access/access.decorators.js';
+import { sendAsset } from '../common/assets.js';
 import { UuidPipe, ZodBody, ZodPipe, ZodQuery } from '../common/zod.js';
 import { TenantService } from './tenant.service.js';
 
@@ -16,6 +17,12 @@ export class TenantController {
   @Get('context')
   context(@Req() req: Request) {
     return this.tenant.context(req.flowera);
+  }
+
+  @TenantAccess()
+  @Get('logo')
+  async logo(@Req() req: Request, @Res() res: Response) {
+    sendAsset(res, await this.tenant.logo(req.flowera));
   }
 
   @TenantAccess()

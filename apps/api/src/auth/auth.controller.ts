@@ -136,6 +136,9 @@ export class AuthController {
       }
     }
     if (!user || user.status !== 'active') return fail('unbekannt');
+    // Zusatzschutz für Flowera Studio: geforderte Authentisierungsmethode (z. B. MFA) im ID Token.
+    const requiredAmr = this.config.oidc?.adminRequiredAmr;
+    if (user.isPlatformAdmin && requiredAmr && !identity.amr.includes(requiredAmr)) return fail('mfa');
     await this.sessions.create(user.id, 'oidc', res);
     await this.audit.platformEvent(
       { ...req.flowera, user },

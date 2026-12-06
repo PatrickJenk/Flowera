@@ -18,6 +18,13 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 | F12 | P0 | Security und Restore | Isolation E2E, Scan und Restore protokolliert | Teilweise | Isolation E2E und `pnpm audit` erledigt; Restore offen |
 | F13 | P2 | Website | Erst nach Pilotfreigabe | Offen | |
 
+## Weitere Punkte aus Meilenstein 3
+
+- Kontoverknüpfung durch Administration (OIDC Subject), wenn der Provider keinen E-Mail-Bestätigungs-Claim liefert
+- Test mit echtem Entra Mandanten (Claims `email`, `xms_edov`, `amr`)
+- Aufräumen nicht verwendeter Logos
+- Objektspeicher mit Virenprüfung für Dokumente
+
 ## Weitere Punkte aus Meilenstein 2
 
 - Storno oder Korrekturbuchung für freigegebene Zeiteinträge
@@ -28,10 +35,7 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 
 ## Weitere Punkte aus Meilenstein 1
 
-- Konfigurationsversionen, Vorschau und Rollback in Studio
-- Logo-Upload pro Mandant (aktuell nur Markenfarbe)
 - Globale Suche
-- MFA-Prüfung für Administratoren (`amr`/`acr`)
 - Nonce-basierte CSP
 - Gemeinsamer Speicher für Rate Limiting bei mehreren Instanzen
 - Internationalisierung (Textkatalog), Dark Mode aktivieren

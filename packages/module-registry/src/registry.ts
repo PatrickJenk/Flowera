@@ -53,8 +53,8 @@ export function validateRegistry(modules: readonly ModuleManifest[], templates: 
   }
 }
 
-export type ActivationCheck =
-  { ok: true } | { ok: false; reason: 'unknown' | 'planned' | 'core' | 'missing-dependencies' | 'has-dependents'; modules: string[] };
+export type ActivationReason = 'unknown' | 'planned' | 'core' | 'missing-dependencies' | 'has-dependents';
+export type ActivationCheck = { ok: true } | { ok: false; reason: ActivationReason; modules: string[] };
 
 export class ModuleRegistry {
   private readonly byKey: Map<string, ModuleManifest>;
@@ -110,6 +110,29 @@ export class ModuleRegistry {
     const active = this.effectiveModules(enabled);
     const dependents = this.modules.filter((m) => active.has(m.key) && m.dependencies.includes(key)).map((m) => m.key);
     return dependents.length ? { ok: false, reason: 'has-dependents', modules: dependents } : { ok: true };
+  }
+
+  /**
+   * Prüft eine vollständige Menge aktiver Module (z. B. eine Konfigurationsversion).
+   * Kernmodule gehören nicht in die Menge, sie sind immer aktiv.
+   */
+  checkModuleSet(
+    keys: Iterable<string>,
+  ): { ok: true } | { ok: false; problems: Array<{ module: string; reason: ActivationReason; modules: string[] }> } {
+    const set = new Set(keys);
+    const active = this.effectiveModules(set);
+    const problems: Array<{ module: string; reason: ActivationReason; modules: string[] }> = [];
+    for (const key of [...set].sort()) {
+      const module = this.byKey.get(key);
+      if (!module) problems.push({ module: key, reason: 'unknown', modules: [key] });
+      else if (module.alwaysEnabled) problems.push({ module: key, reason: 'core', modules: [key] });
+      else if (module.status !== 'available') problems.push({ module: key, reason: 'planned', modules: [key] });
+      else {
+        const missing = module.dependencies.filter((d) => !active.has(d));
+        if (missing.length) problems.push({ module: key, reason: 'missing-dependencies', modules: missing });
+      }
+    }
+    return problems.length ? { ok: false, problems } : { ok: true };
   }
 
   /** Module einer Vorlage in Abhängigkeitsreihenfolge, aufgeteilt nach verfügbar und geplant. */

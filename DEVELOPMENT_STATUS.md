@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-06, Meilenstein 2 (Projekte und Zeiterfassung). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
+Stand: 2026-12-06, Meilenstein 3 (Konfigurationsversionen, Logo, Entra ID Vorbereitung). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
 
 ## Umgesetzt und getestet
 
@@ -17,6 +17,8 @@ Stand: 2026-12-06, Meilenstein 2 (Projekte und Zeiterfassung). Repository: GitHu
 | Modul Kontakte (CRUD, Suche, Firmenzuordnung) | fertig |
 | Modul Projekte (Kunde, Status, Laufzeit, Löschschutz) | fertig |
 | Modul Zeiterfassung (Wochenansicht, Einreichen, Vier Augen Freigabe, Tageslimit) | fertig (MVP) |
+| Studio: versionierte Konfiguration mit Vorschau und Rücksetzen, Logo-Upload | fertig (MVP) |
+| OIDC: konfigurierbarer E-Mail-Claim, MFA-Pflicht für Plattform-Admins (optional) | fertig, gegen Test-Provider geprüft |
 | Audit Log (Plattform und Mandant) | fertig |
 | Design System (Tokens, Komponenten, Logos, responsiv, WCAG AA geprüft) | Grundlage fertig |
 
@@ -24,7 +26,6 @@ Stand: 2026-12-06, Meilenstein 2 (Projekte und Zeiterfassung). Repository: GitHu
 
 - Anlagen, Instandhaltung: nur als «geplant» registriert
 - Storno freigegebener Zeiten, Zeit-Export, Nummernkreise
-- Versionierung und Veröffentlichung von Kundenkonfigurationen, Vorschau, Rollback
 - Custom Fields, Form-, Workflow-, Dashboard-Builder
 - Globale Suche, Dark Mode (nur vorbereitet), Übersetzungen ausser de-CH
 - Backup/Restore, Datenexport, Aufbewahrungsfristen, Monitoring
@@ -32,7 +33,7 @@ Stand: 2026-12-06, Meilenstein 2 (Projekte und Zeiterfassung). Repository: GitHu
 
 ## Bekannte Risiken
 
-1. **OIDC nur gegen Test-Provider geprüft**: Entra ID ist als Provider entschieden, die Anbindung steht noch aus
+1. **OIDC nur gegen Test-Provider geprüft**: Entra ID ist entschieden und dokumentiert (docs/ENTRA_ID.md). Ein Test mit echtem Entra Mandanten und echten Claims steht aus
 2. **Bestehende Mandanten**: Projekte und Zeiterfassung müssen in Studio aktiviert werden (ADR 0007). Die Demomandanten erhalten sie über `flowera db:reset --ja`
 3. **CI** ist eingerichtet, läuft aber erst nach einem Push auf GitHub. Das Ergebnis des ersten Laufs ist noch nicht geprüft
 4. **Docker Compose** ist vorbereitet, aber nicht ausgeführt

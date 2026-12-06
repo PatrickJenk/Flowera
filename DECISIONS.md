@@ -10,6 +10,7 @@
 | [0005](docs/adr/0005-authentifizierung.md) | Authentifizierung über OIDC und lokaler Testmodus | angenommen |
 | [0006](docs/adr/0006-api-vertraege-und-validierung.md) | Gemeinsame API-Verträge mit Zod | angenommen |
 | [0007](docs/adr/0007-modulausbau-und-zeitfreigabe.md) | Ausbau von Modulen und Freigabe von Zeiteinträgen | angenommen |
+| [0008](docs/adr/0008-konfigurationsversionen-und-dateien.md) | Versionierte Mandantenkonfiguration und Logos | angenommen |
 
 ## Offene Entscheidungen
 
