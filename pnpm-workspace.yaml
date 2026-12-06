@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  '@embedded-postgres/windows-x64': true
+  '@prisma/engines': true
+  prisma: true
+  '@scarf/scarf': false
+overrides:
+  # GHSA-7589-6fvf-x4pw (transitiv über @prisma/config); gleiche Major-Version
+  effect: ^3.22.1

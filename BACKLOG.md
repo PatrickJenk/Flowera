@@ -1,0 +1,31 @@
+# Backlog
+
+Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt» heisst: Akzeptanzkriterium technisch erfüllt und getestet, menschliche Freigabe noch offen.
+
+| ID | Prio | Epic | Akzeptanzkriterium | Status | Nachweis |
+| --- | --- | --- | --- | --- | --- |
+| F01 | P0 | Workspace und CI | Install, lint, typecheck, test und build dokumentiert | Umgesetzt | README, SETUP, TESTING; CI nur Vorlage |
+| F02 | P0 | Datenbank und Mandanten | Zwei Mandanten; Cross Tenant Referenz scheitert | Umgesetzt | `rls.test.ts`, `api-isolation.test.ts` |
+| F03 | P0 | Auth und Rollen | Nicht berechtigte API liefert 403; keine Datenlecks | Umgesetzt | `api-*.test.ts`, E2E |
+| F04 | P0 | Modulregister | Abhängigkeiten und Zyklen geprüft | Umgesetzt | `registry.test.ts` |
+| F05 | P0 | Studio | Mandant aus Vorlage erstellen; Audit vorhanden | Umgesetzt | `api-admin.test.ts`, E2E |
+| F06 | P0 | Modulzugriff | Deaktivierte Module API und UI gesperrt; Daten bleiben | Umgesetzt | `api-admin.test.ts`, E2E |
+| F07 | P1 | Kontakte | CRUD mit Mandantentests | Umgesetzt | `api-isolation.test.ts`, E2E |
+| F08 | P1 | Projekte | Kontaktbezug und Status validiert | Offen | |
+| F09 | P1 | Zeiterfassung | Projektbezug, Dauer und Freigabe validiert | Offen | |
+| F10 | P1 | Anlagen | Hierarchie und Standort mit Mandantentests | Offen | |
+| F11 | P1 | Wartung | Auftrag, Fälligkeit, Status und Audit | Offen | |
+| F12 | P0 | Security und Restore | Isolation E2E, Scan und Restore protokolliert | Teilweise | Isolation E2E und `pnpm audit` erledigt; Restore offen |
+| F13 | P2 | Website | Erst nach Pilotfreigabe | Offen | |
+
+## Weitere Punkte aus Meilenstein 1
+
+- Konfigurationsversionen, Vorschau und Rollback in Studio
+- Logo-Upload pro Mandant (aktuell nur Markenfarbe)
+- Globale Suche
+- MFA-Prüfung für Administratoren (`amr`/`acr`)
+- Nonce-basierte CSP
+- Gemeinsamer Speicher für Rate Limiting bei mehreren Instanzen
+- Internationalisierung (Textkatalog), Dark Mode aktivieren
+- Datenexport, Aufbewahrungsfristen, Backup/Restore
+- Container-Images für API und Web

@@ -1,0 +1,101 @@
+/*
+ * Flowera Design Tokens. Basis: assets/03_Digital/Design_Tokens.css.
+ * Semantische Variablen ermöglichen einen späteren Dark Mode ([data-theme="dark"]).
+ */
+:root {
+  --flowera-teal: #0d9488;
+  --flowera-mint: #5eead4;
+  --flowera-navy: #0f172a;
+  --flowera-slate: #64748b;
+  --flowera-cloud: #f1f5f9;
+  --flowera-white: #ffffff;
+  --flowera-action: #0f766e;
+
+  --color-canvas: var(--flowera-cloud);
+  --color-surface: var(--flowera-white);
+  --color-surface-muted: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text: var(--flowera-navy);
+  /* #64748B erreicht auf Weiss 4.76:1, auf #F1F5F9 nur 4.34:1. Für Text auf Grau daher #475569. */
+  --color-text-muted: #475569;
+  --color-text-subtle: var(--flowera-slate);
+  --color-sidebar: var(--flowera-navy);
+  --color-sidebar-text: #cbd5e1;
+  --color-sidebar-active: var(--flowera-mint);
+  /* Primärfarbe für Schaltflächen; im Kundenportal durch die Markenfarbe des Mandanten ersetzt. */
+  --color-primary: var(--flowera-action);
+  --color-primary-hover: #115e59;
+  --color-focus: var(--flowera-teal);
+  --color-danger: #b91c1c;
+  --color-danger-surface: #fef2f2;
+  --color-success: #15803d;
+  --color-success-surface: #f0fdf4;
+  --color-warning: #a16207;
+  --color-warning-surface: #fefce8;
+  --color-info-surface: #f0fdfa;
+}
+
+[data-theme='dark'] {
+  /* Vorbereitet, noch nicht aktiviert. */
+  --color-canvas: #020617;
+  --color-surface: #0f172a;
+  --color-surface-muted: #1e293b;
+  --color-border: #1e293b;
+  --color-border-strong: #334155;
+  --color-text: #f1f5f9;
+  --color-text-muted: #cbd5e1;
+  --color-text-subtle: #94a3b8;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-ink: var(--color-text);
+  --color-muted: var(--color-text-muted);
+  --color-subtle: var(--color-text-subtle);
+  --color-sidebar: var(--color-sidebar);
+  --color-sidebar-text: var(--color-sidebar-text);
+  --color-sidebar-active: var(--color-sidebar-active);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-focus: var(--color-focus);
+  --color-danger: var(--color-danger);
+  --color-danger-surface: var(--color-danger-surface);
+  --color-success: var(--color-success);
+  --color-success-surface: var(--color-success-surface);
+  --color-warning: var(--color-warning);
+  --color-warning-surface: var(--color-warning-surface);
+  --color-info-surface: var(--color-info-surface);
+  --color-teal: var(--flowera-teal);
+  --color-mint: var(--flowera-mint);
+  --color-navy: var(--flowera-navy);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}

@@ -1,0 +1,172 @@
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ownerClient, resetDatabase, urls } from './helpers.js';
+
+/**
+ * Prüft die Mandantentrennung direkt in der Datenbank, unabhängig von der API.
+ * Damit bleibt die Trennung auch bei einem Fehler im Anwendungscode bestehen.
+ */
+let ids: {
+  energy: string;
+  engineering: string;
+  energyCompany: string;
+  engineeringCompany: string;
+  energyPerson: string;
+  engineeringRole: string;
+};
+const appPool = new pg.Pool({ connectionString: urls.app, max: 1 });
+const platformPool = new pg.Pool({ connectionString: urls.platform, max: 1 });
+
+async function asTenant<T>(tenantId: string, work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const client = await appPool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+const pgCode = (promise: Promise<unknown>) =>
+  promise.then(
+    () => 'ok',
+    (err: { code?: string }) => err.code,
+  );
+
+beforeAll(async () => {
+  await resetDatabase();
+  const prisma = ownerClient();
+  const energy = await prisma.tenant.findUniqueOrThrow({ where: { slug: 'demo-energie' } });
+  const engineering = await prisma.tenant.findUniqueOrThrow({ where: { slug: 'demo-ingenieure' } });
+  const find = (tenantId: string, type: 'company' | 'person') => prisma.contact.findFirstOrThrow({ where: { tenantId, type } });
+  ids = {
+    energy: energy.id,
+    engineering: engineering.id,
+    energyCompany: (await find(energy.id, 'company')).id,
+    engineeringCompany: (await find(engineering.id, 'company')).id,
+    energyPerson: (await find(energy.id, 'person')).id,
+    engineeringRole: (await prisma.role.findFirstOrThrow({ where: { tenantId: engineering.id, key: 'admin' } })).id,
+  };
+  await prisma.$disconnect();
+});
+
+afterAll(async () => {
+  await appPool.end();
+  await platformPool.end();
+});
+
+describe('Datenbankrollen', () => {
+  it('Laufzeitrollen sind weder Superuser noch RLS-Ausnahme noch Tabelleneigentümer', async () => {
+    const { rows } = await platformPool.query(
+      "SELECT rolname, rolsuper, rolbypassrls, rolcreaterole FROM pg_roles WHERE rolname IN ('flowera_app','flowera_platform')",
+    );
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row).toMatchObject({ rolsuper: false, rolbypassrls: false, rolcreaterole: false });
+    const owners = await platformPool.query("SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public'");
+    expect(owners.rows.map((r) => r.tableowner)).toEqual(['flowera_owner']);
+  });
+  it('RLS ist auf allen Tabellen aktiv', async () => {
+    const { rows } = await platformPool.query(
+      "SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity AND relname <> '_prisma_migrations'",
+    );
+    expect(rows).toEqual([]);
+  });
+});
+
+describe('Datenebene (flowera_app)', () => {
+  it('sieht ohne Mandantenkontext nichts', async () => {
+    const { rows } = await appPool.query('SELECT count(*)::int AS n FROM contacts');
+    expect(rows[0].n).toBe(0);
+    expect((await appPool.query('SELECT count(*)::int AS n FROM tenants')).rows[0].n).toBe(0);
+  });
+
+  it('sieht nur Daten des eigenen Mandanten', async () => {
+    const tenants = await asTenant(ids.energy, (c) => c.query('SELECT DISTINCT tenant_id FROM contacts'));
+    expect(tenants.rows.map((r) => r.tenant_id)).toEqual([ids.energy]);
+    const foreign = await asTenant(ids.energy, (c) => c.query('SELECT id FROM contacts WHERE id = $1', [ids.engineeringCompany]));
+    expect(foreign.rowCount).toBe(0);
+  });
+
+  it('kann keine Daten in einen fremden Mandanten schreiben', async () => {
+    const insert = asTenant(ids.energy, (c) =>
+      c.query("INSERT INTO contacts (id, tenant_id, type, name, updated_at) VALUES (gen_random_uuid(), $1, 'person', 'X', now())", [
+        ids.engineering,
+      ]),
+    );
+    expect(await pgCode(insert)).toBe('42501'); // RLS WITH CHECK
+    const update = await asTenant(ids.energy, (c) =>
+      c.query("UPDATE contacts SET name = 'gehackt' WHERE id = $1", [ids.engineeringCompany]),
+    );
+    expect(update.rowCount).toBe(0);
+    const remove = await asTenant(ids.energy, (c) => c.query('DELETE FROM contacts WHERE id = $1', [ids.engineeringCompany]));
+    expect(remove.rowCount).toBe(0);
+    const moved = asTenant(ids.energy, (c) =>
+      c.query('UPDATE contacts SET tenant_id = $1 WHERE id = $2', [ids.engineering, ids.energyPerson]),
+    );
+    expect(await pgCode(moved)).toBe('42501');
+  });
+
+  it('verhindert Cross Tenant Referenzen per Fremdschlüssel', async () => {
+    const reference = asTenant(ids.energy, (c) =>
+      c.query('UPDATE contacts SET company_id = $1 WHERE id = $2', [ids.engineeringCompany, ids.energyPerson]),
+    );
+    expect(await pgCode(reference)).toBe('23503'); // foreign_key_violation
+  });
+
+  it('verhindert Cross Tenant Referenzen auch für die Eigentümerrolle', async () => {
+    const prisma = ownerClient();
+    try {
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: 'lea.graf@demo-energie.example' } });
+      // Mitgliedschaft im Mandanten Energie mit Rolle aus Mandant Ingenieure
+      const insert = prisma.$executeRaw`INSERT INTO memberships (id, tenant_id, user_id, role_id, updated_at)
+        VALUES (gen_random_uuid(), ${ids.energy}::uuid, ${user.id}::uuid, ${ids.engineeringRole}::uuid, now())`;
+      await expect(insert).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  it('darf geschützte Benutzerspalten nicht lesen und das Audit Log nicht verändern', async () => {
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('SELECT oidc_subject FROM users')))).toBe('42501');
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query("UPDATE audit_events SET action = 'x'")))).toBe('42501');
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('DELETE FROM audit_events')))).toBe('42501');
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('SELECT * FROM sessions')))).toBe('42501');
+  });
+
+  it('setzt den Mandantenkontext bei wiederverwendeten Pool-Verbindungen zurück', async () => {
+    // Pool mit genau einer Verbindung: alle Abfragen nutzen dieselbe Verbindung.
+    const inside = await asTenant(ids.energy, (c) => c.query('SELECT count(*)::int AS n FROM contacts'));
+    expect(inside.rows[0].n).toBeGreaterThan(0);
+    const after = await appPool.query("SELECT current_setting('app.tenant_id', true) AS t, (SELECT count(*)::int FROM contacts) AS n");
+    expect(after.rows[0]).toEqual({ t: '', n: 0 });
+    const other = await asTenant(ids.engineering, (c) => c.query('SELECT DISTINCT tenant_id FROM contacts'));
+    expect(other.rows.map((r) => r.tenant_id)).toEqual([ids.engineering]);
+  });
+
+  it('setzt den Kontext auch nach einem Fehler in der Transaktion zurück', async () => {
+    await pgCode(asTenant(ids.energy, async (c) => c.query('SELECT 1/0')));
+    const after = await appPool.query('SELECT count(*)::int AS n FROM contacts');
+    expect(after.rows[0].n).toBe(0);
+  });
+});
+
+describe('Kontrollebene (flowera_platform)', () => {
+  it('hat keinen Zugriff auf Fachdaten', async () => {
+    expect(await pgCode(platformPool.query('SELECT * FROM contacts'))).toBe('42501');
+  });
+  it('sieht keine mandanteninternen Audit Einträge', async () => {
+    const prisma = ownerClient();
+    await prisma.auditEvent.create({
+      data: { scope: 'tenant', tenantId: ids.energy, action: 'contact.create', objectType: 'contact', result: 'success' },
+    });
+    await prisma.$disconnect();
+    const { rows } = await platformPool.query('SELECT DISTINCT scope FROM audit_events');
+    expect(rows.map((r) => r.scope)).toEqual(['platform']);
+  });
+});

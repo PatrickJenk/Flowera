@@ -1,0 +1,154 @@
+import http from 'node:http';
+import net from 'node:net';
+import type { INestApplication } from '@nestjs/common';
+import Provider from 'oidc-provider';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { USERS, ownerClient, resetDatabase, startApp } from './helpers.js';
+
+/**
+ * End-to-End Test des OIDC Authorization Code Flows (PKCE, state, nonce) gegen einen
+ * echten, lokal gestarteten OpenID Provider (oidc-provider, nur Test).
+ */
+const ACCOUNTS: Record<string, { email: string; email_verified: boolean }> = {
+  'sub-anna': { email: USERS.energyAdmin, email_verified: true },
+  'sub-lea': { email: USERS.energyViewer, email_verified: false },
+  'sub-fremd': { email: 'fremd@unbekannt.example', email_verified: true },
+};
+
+const freePort = () =>
+  new Promise<number>((resolve) => {
+    const server = net.createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as net.AddressInfo;
+      server.close(() => resolve(port));
+    });
+  });
+
+let app: INestApplication;
+let issuerServer: http.Server;
+let webOrigin: string;
+
+beforeAll(async () => {
+  await resetDatabase();
+  const [issuerPort, apiPort] = [await freePort(), await freePort()];
+  const issuer = `http://127.0.0.1:${issuerPort}`;
+  webOrigin = `http://127.0.0.1:${apiPort}`;
+  const provider = new Provider(issuer, {
+    clients: [
+      {
+        client_id: 'flowera-test',
+        client_secret: 'nur-fuer-tests',
+        redirect_uris: [`${webOrigin}/api/v1/auth/oidc/callback`],
+        response_types: ['code'],
+        grant_types: ['authorization_code'],
+      },
+    ],
+    claims: { openid: ['sub'], email: ['email', 'email_verified'] },
+    cookies: { keys: ['nur-fuer-tests'] },
+    findAccount: (_ctx, sub) => (ACCOUNTS[sub] ? { accountId: sub, claims: () => ({ sub, ...ACCOUNTS[sub] }) } : undefined),
+  });
+  issuerServer = http.createServer(provider.callback()).listen(issuerPort, '127.0.0.1');
+  app = await startApp({
+    WEB_ORIGIN: webOrigin,
+    FLOWERA_DEV_AUTH: 'disabled',
+    OIDC_ISSUER: issuer,
+    OIDC_CLIENT_ID: 'flowera-test',
+    OIDC_CLIENT_SECRET: 'nur-fuer-tests',
+  });
+  await app.listen(apiPort, '127.0.0.1');
+});
+
+afterAll(async () => {
+  await app?.close();
+  issuerServer?.close();
+});
+
+class Browser {
+  private readonly jars = new Map<string, Map<string, string>>();
+
+  async fetch(url: string, init: RequestInit = {}): Promise<Response> {
+    const host = new URL(url).host;
+    const jar = this.jars.get(host) ?? new Map<string, string>();
+    this.jars.set(host, jar);
+    const headers = new Headers(init.headers);
+    if (jar.size) headers.set('cookie', [...jar].map(([k, v]) => `${k}=${v}`).join('; '));
+    const res = await fetch(url, { ...init, headers, redirect: 'manual' });
+    for (const cookie of res.headers.getSetCookie()) {
+      const [pair = ''] = cookie.split(';');
+      const index = pair.indexOf('=');
+      const [name, value] = [pair.slice(0, index), pair.slice(index + 1)];
+      if (value && !/expires=Thu, 01 Jan 1970/i.test(cookie)) jar.set(name, value);
+      else jar.delete(name);
+    }
+    return res;
+  }
+
+  /** Meldet sich mit `sub` beim Provider an und liefert die finale Weiterleitung von Flowera. */
+  async login(sub: string): Promise<string> {
+    let res = await this.fetch(`${webOrigin}/api/v1/auth/oidc/login`);
+    expect(res.status).toBe(302);
+    for (let step = 0; step < 20; step++) {
+      const location = res.headers.get('location');
+      if (res.status >= 300 && res.status < 400 && location) {
+        const next = new URL(location, res.url).href;
+        res = await this.fetch(next);
+        if (next.startsWith(`${webOrigin}/api/v1/auth/oidc/callback`)) return res.headers.get('location') ?? '';
+        continue;
+      }
+      const html = await res.text();
+      const action = /action="([^"]+)"/.exec(html)?.[1];
+      if (!action) throw new Error(`Unerwartete Seite: ${res.status}`);
+      const form = html.includes('name="login"')
+        ? new URLSearchParams({ prompt: 'login', login: sub, password: 'beliebig' })
+        : new URLSearchParams({ prompt: 'consent' });
+      res = await this.fetch(new URL(action, res.url).href, {
+        method: 'POST',
+        body: form,
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      });
+    }
+    throw new Error('Zu viele Weiterleitungen');
+  }
+}
+
+describe('OIDC Anmeldung', () => {
+  it('meldet einen bekannten Benutzer mit bestätigter E-Mail an und verknüpft die Identität', async () => {
+    const browser = new Browser();
+    expect(await browser.login('sub-anna')).toBe(`${webOrigin}/`);
+    const me = await browser.fetch(`${webOrigin}/api/v1/auth/me`);
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({ email: USERS.energyAdmin });
+    const prisma = ownerClient();
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: USERS.energyAdmin } });
+    expect(user.oidcSubject).toBe('sub-anna');
+    await prisma.$disconnect();
+  });
+
+  it('lehnt unbekannte Identitäten ab (keine Selbstregistrierung)', async () => {
+    const browser = new Browser();
+    expect(await browser.login('sub-fremd')).toBe(`${webOrigin}/login?fehler=unbekannt`);
+    expect((await browser.fetch(`${webOrigin}/api/v1/auth/me`)).status).toBe(401);
+  });
+
+  it('verknüpft keine Konten über unbestätigte E-Mail-Adressen', async () => {
+    const browser = new Browser();
+    expect(await browser.login('sub-lea')).toBe(`${webOrigin}/login?fehler=unbekannt`);
+  });
+
+  it('lehnt Callbacks ohne passenden Anmeldezustand ab', async () => {
+    const browser = new Browser();
+    const res = await browser.fetch(`${webOrigin}/api/v1/auth/oidc/callback?code=abc&state=xyz`);
+    expect(res.headers.get('location')).toBe(`${webOrigin}/login?fehler=sitzung`);
+  });
+
+  it('bietet den lokalen Testmodus nicht an, wenn er deaktiviert ist', async () => {
+    const browser = new Browser();
+    const options = await (await browser.fetch(`${webOrigin}/api/v1/auth/options`)).json();
+    expect(options).toEqual({ oidc: true, devLogin: null });
+    const res = await browser.fetch(`${webOrigin}/api/v1/auth/dev-login`, {
+      method: 'POST',
+      headers: { origin: webOrigin, 'content-type': 'application/json' },
+      body: JSON.stringify({ email: USERS.studio }),
+    });
+    expect(res.status).toBe(404);
+  });
+});

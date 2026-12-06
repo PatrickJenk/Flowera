@@ -1,0 +1,15 @@
+node_modules
+dist
+.next
+.next-e2e
+.tools
+coverage
+pnpm-lock.yaml
+apps/api/src/generated
+apps/api/prisma/migrations
+# Bestehende Unternehmensunterlagen nicht automatisch umformatieren
+docs
+assets
+CLAUDE.md
+STARTPROMPT.md
+*.md

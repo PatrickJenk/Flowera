@@ -1,0 +1,34 @@
+const TIME_ZONE = 'Europe/Zurich';
+
+const dateTime = new Intl.DateTimeFormat('de-CH', { timeZone: TIME_ZONE, dateStyle: 'medium', timeStyle: 'short' });
+const date = new Intl.DateTimeFormat('de-CH', { timeZone: TIME_ZONE, dateStyle: 'medium' });
+const number = new Intl.NumberFormat('de-CH');
+
+/** Speicherung in UTC, Anzeige in Europe/Zurich. */
+export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+export const formatDate = (iso: string) => date.format(new Date(iso));
+export const formatNumber = (value: number) => number.format(value);
+
+export const AUDIT_LABELS: Record<string, string> = {
+  'tenant.create': 'Mandant erstellt',
+  'tenant.seed': 'Demodaten angelegt',
+  'tenant.update': 'Mandant geändert',
+  'module.enable': 'Modul aktiviert',
+  'module.disable': 'Modul deaktiviert',
+  'member.add': 'Mitglied hinzugefügt',
+  'member.update': 'Mitglied geändert',
+  'role.create': 'Rolle erstellt',
+  'role.update': 'Rolle geändert',
+  'role.delete': 'Rolle gelöscht',
+  'contact.create': 'Kontakt erfasst',
+  'contact.update': 'Kontakt geändert',
+  'contact.delete': 'Kontakt gelöscht',
+  'access.denied': 'Zugriff verweigert',
+  'auth.login': 'Anmeldung',
+};
+
+export const TEMPLATE_LABELS: Record<string, string> = {
+  energy: 'Energieversorgung',
+  engineering: 'Ingenieurwesen',
+  craft: 'Handwerk',
+};

@@ -1,0 +1,14 @@
+﻿ID;Priorität;Epic;Akzeptanzkriterium;Status
+F01;P0;Workspace und CI;Install, lint, typecheck, test und build dokumentiert;Umgesetzt, Review offen
+F02;P0;Datenbank und Mandanten;"Zwei Mandanten; Cross Tenant Referenz scheitert";Umgesetzt, Review offen
+F03;P0;Auth und Rollen;"Nicht berechtigte API liefert 403; keine Datenlecks";Umgesetzt, Review offen
+F04;P0;Modulregister;Abhängigkeiten und Zyklen geprüft;Umgesetzt, Review offen
+F05;P0;Studio;"Mandant aus Vorlage erstellen; Audit vorhanden";Umgesetzt, Review offen
+F06;P0;Modulzugriff;"Deaktivierte Module API und UI gesperrt; Daten bleiben";Umgesetzt, Review offen
+F07;P1;Kontakte;CRUD mit Mandantentests;Umgesetzt, Review offen
+F08;P1;Projekte;Kontaktbezug und Status validiert;Offen
+F09;P1;Zeiterfassung;Projektbezug, Dauer und Freigabe validiert;Offen
+F10;P1;Anlagen;Hierarchie und Standort mit Mandantentests;Offen
+F11;P1;Wartung;Auftrag, Fälligkeit, Status und Audit;Offen
+F12;P0;Security und Restore;Isolation E2E, Scan und Restore protokolliert;Teilweise
+F13;P2;Website;Erst nach Pilotfreigabe;Offen

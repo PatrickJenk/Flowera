@@ -1,0 +1,193 @@
+// Flowera Datenmodell. Fachliche Tabellen tragen tenant_id; zusammengesetzte
+// Fremdschlüssel (tenant_id, id) verhindern Referenzen über Mandantengrenzen.
+// RLS Policies und Grants: siehe Migration 0002_rls.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum TenantStatus {
+  active
+  suspended
+}
+
+enum MembershipStatus {
+  active
+  disabled
+}
+
+enum ContactType {
+  person
+  company
+}
+
+enum AuditScope {
+  platform
+  tenant
+}
+
+enum AuditResult {
+  success
+  denied
+  failure
+}
+
+/// Globale Identität. Passwörter verwaltet ausschliesslich der OIDC Provider.
+model User {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String       @unique
+  displayName     String       @map("display_name")
+  status          UserStatus   @default(active)
+  isPlatformAdmin Boolean      @default(false) @map("is_platform_admin")
+  oidcIssuer      String?      @map("oidc_issuer")
+  oidcSubject     String?      @map("oidc_subject")
+  isDemo          Boolean      @default(false) @map("is_demo")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships     Membership[]
+  sessions        Session[]
+
+  @@unique([oidcIssuer, oidcSubject])
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// SHA-256 des zufälligen Session Tokens; das Token selbst wird nie gespeichert.
+  tokenHash  String    @unique @map("token_hash")
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authMethod String    @map("auth_method")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Tenant {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String         @unique
+  name        String
+  templateKey String         @map("template_key")
+  status      TenantStatus   @default(active)
+  brandColor  String         @default("#0F766E") @map("brand_color")
+  isDemo      Boolean        @default(false) @map("is_demo")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles       Role[]
+  memberships Membership[]
+  modules     TenantModule[]
+  contacts    Contact[]
+
+  @@map("tenants")
+}
+
+model Role {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String       @map("tenant_id") @db.Uuid
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Schlüssel der Systemrollen (admin, member, viewer); null bei eigenen Rollen.
+  key         String?
+  name        String
+  description String       @default("")
+  permissions String[]
+  isSystem    Boolean      @default(false) @map("is_system")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships Membership[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, key])
+  @@unique([tenantId, name])
+  @@map("roles")
+}
+
+model Membership {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String           @map("tenant_id") @db.Uuid
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId    String           @map("user_id") @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId    String           @map("role_id") @db.Uuid
+  role      Role             @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Restrict)
+  status    MembershipStatus @default(active)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+/// Aktivierungsstatus eines Moduls pro Mandant. Deaktivieren löscht keine Daten.
+model TenantModule {
+  tenantId  String   @map("tenant_id") @db.Uuid
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  moduleKey String   @map("module_key")
+  version   String
+  enabled   Boolean
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([tenantId, moduleKey])
+  @@map("tenant_modules")
+}
+
+/// Unveränderliches Audit Log (nur INSERT und SELECT für Laufzeitrollen).
+/// Enthält IDs und Metadaten, keine fachlichen Inhalte.
+model AuditEvent {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scope       AuditScope
+  tenantId    String?     @map("tenant_id") @db.Uuid
+  actorUserId String?     @map("actor_user_id") @db.Uuid
+  action      String
+  objectType  String      @map("object_type")
+  objectId    String?     @map("object_id")
+  result      AuditResult
+  requestId   String?     @map("request_id")
+  metadata    Json        @default("{}")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([tenantId, createdAt])
+  @@index([scope, createdAt])
+  @@map("audit_events")
+}
+
+model Contact {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId   String      @map("tenant_id") @db.Uuid
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  type       ContactType
+  name       String
+  email      String?
+  phone      String?
+  street     String?
+  postalCode String?     @map("postal_code")
+  city       String?
+  country    String      @default("CH")
+  notes      String?
+  /// Firma einer Person; muss im gleichen Mandanten liegen.
+  companyId  String?     @map("company_id") @db.Uuid
+  company    Contact?    @relation("ContactCompany", fields: [tenantId, companyId], references: [tenantId, id], onDelete: Restrict)
+  persons    Contact[]   @relation("ContactCompany")
+  isDemo     Boolean     @default(false) @map("is_demo")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, name])
+  @@map("contacts")
+}

@@ -1,0 +1,100 @@
+# Einrichtung der lokalen Entwicklungsumgebung
+
+## Voraussetzungen
+
+| Werkzeug | Version | Hinweis |
+| --- | --- | --- |
+| Windows 10/11 | – | `curl.exe`, `tar.exe`, `certutil` sind enthalten |
+| Node.js | 24 LTS (getestet 24.23.0) | Wird von `flowera.cmd` portabel nach `.tools/node` geladen, falls nicht installiert |
+| pnpm | 11.29.0 | Wird von `flowera.cmd` nach `.tools/pnpm-pkg` installiert |
+| PostgreSQL | 18 | Standard: eingebettet über `embedded-postgres` (kein Docker nötig) |
+| Microsoft Edge | aktuell | Nur für Browsertests |
+| Docker | optional | Alternative Datenbank über `docker-compose.yml` (ungetestet, siehe unten) |
+
+Es wird nichts systemweit installiert. Werkzeuge, Paket-Cache und lokale Datenbankdateien liegen in `.tools/` (von Git ignoriert).
+
+## Erster Start
+
+```bat
+flowera
+```
+
+Ablauf (`scripts/dev.mjs`):
+1. `.env` aus `.env.example` erzeugen, mit zufälligen lokalen Datenbank-Passwörtern
+2. PostgreSQL starten (eingebettet, `127.0.0.1:54329`, Daten in `.tools/pgdata`)
+3. Datenbankrollen und Datenbank anlegen (`flowera_owner`, `flowera_app`, `flowera_platform`)
+4. Prisma-Migrationen anwenden (inkl. Row Level Security)
+5. API bauen und Demodaten laden (idempotent)
+6. API mit Watch-Modus (`127.0.0.1:4000`) und Next.js Dev-Server (`localhost:3000`) starten
+
+Beenden mit `Ctrl+C`; dabei wird auch die Datenbank gestoppt.
+
+## Wichtiger Hinweis: OneDrive
+
+Der Projektordner liegt in OneDrive. Während der Entwicklung sind deshalb Dateisperren aufgetreten (`EBUSY` in `node_modules`, wenn OneDrive gerade synchronisiert). Ausserdem werden `node_modules`, der Paket-Cache und die Datenbankdateien in `.tools/pgdata` mit synchronisiert. Das bedeutet Zehntausende Dateien und ein Risiko für die Datenbankkonsistenz.
+
+**Empfehlung:** Den Projektordner ausserhalb von OneDrive ablegen (z. B. `C:\dev\flowera-platform`) und Git für die Versionierung verwenden. Alternativ kann `DB_DATA_DIR` in `.env` auf einen Ordner ausserhalb von OneDrive zeigen.
+
+## Konfiguration (.env)
+
+| Variable | Bedeutung |
+| --- | --- |
+| `DB_MODE` | `embedded` (Standard) oder `external` (z. B. Docker) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | Verbindung, Standard `127.0.0.1:54329/flowera` |
+| `DB_DATA_DIR` | Datenverzeichnis der eingebetteten Datenbank (Standard `.tools/pgdata`) |
+| `DB_*_PASSWORD` | Lokale Passwörter, beim ersten Start zufällig erzeugt |
+| `WEB_PORT`, `API_PORT` | Standard 3000 / 4000 |
+| `FLOWERA_DEV_AUTH` | `enabled` aktiviert den lokalen Testmodus (nur mit `NODE_ENV=development`) |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | OIDC-Provider; alle drei oder keiner |
+
+Die API liest ihre Konfiguration aus Umgebungsvariablen (siehe `apps/api/src/config.ts`) und startet nicht bei unsicheren Kombinationen. Fehlt `NODE_ENV`, gilt Produktion.
+
+## OIDC anbinden
+
+1. Beim Provider (z. B. Microsoft Entra ID, Keycloak, Zitadel) einen vertraulichen Client anlegen
+2. Redirect URI: `<WEB_ORIGIN>/api/v1/auth/oidc/callback`, lokal `http://localhost:3000/api/v1/auth/oidc/callback`
+3. Scopes: `openid email profile`; der Provider muss `email_verified` liefern
+4. Werte in `.env` eintragen und `FLOWERA_DEV_AUTH=disabled` setzen
+5. Benutzer werden in Flowera Studio angelegt. Bei der ersten Anmeldung wird die Identität über die bestätigte E-Mail verknüpft, danach über `issuer + subject`. Eine Selbstregistrierung gibt es nicht.
+
+Der Ablauf (PKCE, state, nonce, Userinfo) ist mit einem lokal gestarteten OpenID Provider getestet (`apps/api/test/oidc.test.ts`). Ein echter Provider wurde noch nicht angebunden.
+
+## Docker Compose (Alternative, ungetestet)
+
+```bash
+docker compose up -d db      # PostgreSQL 18 auf 127.0.0.1:54329
+# in .env: DB_MODE=external
+pnpm dev
+```
+
+Docker war auf dem Entwicklungsrechner nicht installiert. Die Datei ist vorbereitet, aber nicht ausgeführt. Container für API und Web folgen in Phase «Flowera Cloud».
+
+## Datenbankrollen ausserhalb der lokalen Entwicklung
+
+Lokal legt `scripts/lib.mjs` die Rollen an. In anderen Umgebungen muss sie eine DBA anlegen:
+
+```sql
+CREATE ROLE flowera_owner LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '...';
+CREATE ROLE flowera_app LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '...';
+CREATE ROLE flowera_platform LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '...';
+CREATE DATABASE flowera OWNER flowera_owner;
+REVOKE ALL ON DATABASE flowera FROM PUBLIC;
+GRANT CONNECT ON DATABASE flowera TO flowera_app, flowera_platform;
+-- in der Datenbank flowera:
+ALTER SCHEMA public OWNER TO flowera_owner;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO flowera_app, flowera_platform;
+```
+
+Migrationen: `DATABASE_OWNER_URL=... pnpm --filter @flowera/api exec prisma migrate deploy`.
+Laufzeit: `DATABASE_APP_URL` (flowera_app) und `DATABASE_PLATFORM_URL` (flowera_platform).
+
+## Fehlerbehebung
+
+| Problem | Lösung |
+| --- | --- |
+| `EBUSY: resource busy or locked` | OneDrive synchronisiert gerade. Befehl wiederholen oder Projekt aus OneDrive verschieben |
+| Port 3000/4000/54329 belegt | Andere Instanz beenden oder Ports in `.env` ändern |
+| `Another next dev server is already running` | Bestehende `flowera`-Instanz beenden |
+| POST-Anfragen liefern `CSRF_REJECTED` | Anwendung über `http://localhost:3000` öffnen |
+| Datenbank zurücksetzen | `flowera db:reset --ja` (löscht alle lokalen Daten) |

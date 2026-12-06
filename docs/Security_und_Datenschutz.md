@@ -1,0 +1,6 @@
+# Security und Datenschutz
+Arbeitskonzept, keine Rechtsberatung oder Compliance Zertifizierung.
+Threat Model: Cross Tenant Zugriff, Rechteeskalation, Session Diebstahl, Injection, unsichere Uploads, Datenverlust, Supply Chain und missbräuchlicher Supportzugriff.
+Kontrollen: etablierter OIDC Provider, MFA für Admins, sichere Cookies, CSRF Schutz, Rate Limits, serverseitige Validierung, Least Privilege, Secrets ausserhalb Git, TLS, verschlüsselte Backups, keine personenbezogenen Daten in technischen Logs. Audit Events mit Akteur, Mandant, Aktion, Objekt, Zeit und Ergebnis; Zugriff beschränken.
+Tests: Mandant A darf keine IDs von B lesen, ändern, löschen, exportieren oder referenzieren; deaktivierte Module bleiben auch über API gesperrt; Rollenwechsel und Session Widerruf prüfen; Restore und Incident Drill vor Go Live.
+Schweizer DSG: Rollen Verantwortlicher/Auftragsbearbeiter, Bearbeitungsverzeichnis soweit erforderlich, Informationspflichten, Aufbewahrung, Löschung, Betroffenenrechte, Unterauftragsbearbeiter, Auslandtransfer und Meldeprozess fachlich prüfen. Energie: kritische Infrastruktur und regulatorische Anforderungen je Kunde gesondert bewerten. Keine produktiven Netzsteuerungsdaten im MVP.

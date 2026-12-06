@@ -1,0 +1,35 @@
+{
+  "status": "draft",
+  "modules": {
+    "contacts": [],
+    "projects": [
+      "contacts"
+    ],
+    "time": [
+      "projects"
+    ],
+    "assets": [],
+    "maintenance": [
+      "assets"
+    ]
+  },
+  "templates": {
+    "energy": [
+      "contacts",
+      "projects",
+      "time",
+      "assets",
+      "maintenance"
+    ],
+    "engineering": [
+      "contacts",
+      "projects",
+      "time"
+    ],
+    "craft": [
+      "contacts",
+      "projects",
+      "time"
+    ]
+  }
+}
