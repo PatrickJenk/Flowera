@@ -31,7 +31,7 @@ describe('Konfigurationsversionen', () => {
     expect(state.body.current).toEqual({
       name: 'Demo Energie AG',
       brandColor: '#0F766E',
-      modules: ['assets', 'contacts', 'projects', 'time'],
+      modules: ['assets', 'contacts', 'maintenance', 'projects', 'time'],
       logoAssetId: null,
     });
   });
@@ -48,12 +48,12 @@ describe('Konfigurationsversionen', () => {
     expect(preview.body.changes).toEqual(
       expect.arrayContaining([
         { field: 'name', from: 'Demo Energie AG', to: 'Demo Energie AG Neu' },
-        { field: 'module', module: 'maintenance', moduleName: 'Instandhaltung', to: 'enabled' },
+        { field: 'module', module: 'assets', moduleName: 'Anlagen', to: 'disabled' },
         { field: 'module', module: 'contacts', moduleName: 'Kontakte', to: 'disabled' },
       ]),
     );
     expect(preview.body.problems.map((p: { module: string; reason: string }) => `${p.module}:${p.reason}`).sort()).toEqual([
-      'maintenance:planned',
+      'maintenance:missing-dependencies',
       'projects:missing-dependencies',
     ]);
   });
@@ -125,6 +125,7 @@ describe('Konfigurationsversionen', () => {
     expect(preview.body.changes).toEqual([
       { field: 'name', from: 'Demo Energie AG (Pilot)', to: 'Demo Energie AG' },
       { field: 'module', module: 'assets', moduleName: 'Anlagen', to: 'enabled' },
+      { field: 'module', module: 'maintenance', moduleName: 'Instandhaltung', to: 'enabled' },
     ]);
     await studio
       .post(`${base(energyId)}/config/versions/1/restore`)

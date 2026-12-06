@@ -9,6 +9,7 @@ import {
   Puzzle,
   ShieldCheck,
   Users,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -19,6 +20,7 @@ export const ICONS: Record<string, LucideIcon> = {
   projects: FolderKanban,
   time: Clock,
   assets: Cable,
+  maintenance: Wrench,
   users: Users,
   roles: ShieldCheck,
   audit: ClipboardList,

@@ -77,6 +77,14 @@ export class TenantService {
       pendingApprovalCount: can('time.entries.approve')
         ? await tx.timeEntry.count({ where: { status: 'submitted', userId: { not: ctx.user!.id } } })
         : null,
+      openMaintenanceCount: can('maintenance.read')
+        ? await tx.maintenanceOrder.count({ where: { status: { in: ['open', 'planned', 'in_progress'] } } })
+        : null,
+      overdueMaintenanceCount: can('maintenance.read')
+        ? await tx.maintenanceOrder.count({
+            where: { status: { in: ['open', 'planned', 'in_progress'] }, dueDate: { lt: toDbDate(todayInZurich()) } },
+          })
+        : null,
       enabledModules: t.enabledModules
         .map((key) => registry.get(key)!)
         .filter((m) => !m.alwaysEnabled)

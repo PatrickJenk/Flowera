@@ -1,0 +1,261 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  MAINTENANCE_FINAL_STATUS,
+  MAINTENANCE_STATUS_LABELS,
+  MAINTENANCE_TRANSITIONS,
+  type MaintenanceOrder,
+  type MaintenanceQuery,
+  type MaintenanceStatus,
+  type Paginated,
+  type createMaintenanceOrderSchema,
+  formatMaintenanceNumber,
+  type maintenanceStatusChangeSchema,
+  type updateMaintenanceOrderSchema,
+} from '@flowera/contracts';
+import type { z } from 'zod';
+import { AuditService } from '../common/audit.service.js';
+import { fromDbDate, toDbDate, todayInZurich } from '../common/dates.js';
+import { conflict, notFound, unprocessable } from '../common/errors.js';
+import type { FloweraRequestContext } from '../common/request-context.js';
+import { TenantDb, type Tx } from '../db/db.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { tenantOf } from '../tenant/tenant.service.js';
+
+type CreateOrder = z.output<typeof createMaintenanceOrderSchema>;
+type UpdateOrder = z.output<typeof updateMaintenanceOrderSchema>;
+type StatusChange = z.output<typeof maintenanceStatusChangeSchema>;
+
+const person = { select: { user: { select: { id: true, displayName: true } } } } as const;
+const include = {
+  asset: { select: { id: true, number: true, name: true, type: true } },
+  assignee: person,
+  completedBy: person,
+} as const;
+type OrderRow = Prisma.MaintenanceOrderGetPayload<{ include: typeof include }>;
+
+export const ACTIVE_MAINTENANCE_STATUS: MaintenanceStatus[] = ['open', 'planned', 'in_progress'];
+
+const personDto = (p: { user: { id: string; displayName: string } } | null) =>
+  p ? { userId: p.user.id, displayName: p.user.displayName } : null;
+
+function toDto(row: OrderRow, today: string): MaintenanceOrder {
+  const dueDate = fromDbDate(row.dueDate);
+  return {
+    id: row.id,
+    number: formatMaintenanceNumber(row.sequence),
+    title: row.title,
+    description: row.description,
+    type: row.type,
+    priority: row.priority,
+    status: row.status,
+    asset: row.asset,
+    assignee: personDto(row.assignee),
+    dueDate,
+    overdue: ACTIVE_MAINTENANCE_STATUS.includes(row.status) && dueDate < today,
+    completedAt: row.completedAt?.toISOString() ?? null,
+    completedBy: personDto(row.completedBy),
+    resultNote: row.resultNote,
+    isDemo: row.isDemo,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** `IH-000012` oder `12` → 12; sonst null. */
+function sequenceFromSearch(q: string): number | null {
+  const match = /^(?:IH-?)?0*(\d{1,9})$/i.exec(q.trim());
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Instandhaltungsaufträge. RLS begrenzt auf den Mandanten; Statusablauf und Unveränderlichkeit
+ * erledigter Aufträge sind zusätzlich per Datenbank-Trigger abgesichert (Migration 0006).
+ */
+@Injectable()
+export class MaintenanceService {
+  constructor(
+    @Inject(TenantDb) private readonly db: TenantDb,
+    @Inject(AuditService) private readonly audit: AuditService,
+  ) {}
+
+  async list(ctx: FloweraRequestContext, query: MaintenanceQuery): Promise<Paginated<MaintenanceOrder>> {
+    const today = todayInZurich();
+    const status: Prisma.MaintenanceOrderWhereInput['status'] =
+      query.status === 'active'
+        ? { in: ACTIVE_MAINTENANCE_STATUS }
+        : query.status === 'done'
+          ? { in: [...MAINTENANCE_FINAL_STATUS] }
+          : query.status;
+    const sequence = query.q ? sequenceFromSearch(query.q) : null;
+    const where: Prisma.MaintenanceOrderWhereInput = {
+      AND: [
+        status ? { status } : {},
+        query.assetId ? { assetId: query.assetId } : {},
+        query.assignee === 'me' ? { assigneeId: ctx.user!.id } : {},
+        query.overdue === true ? { status: { in: ACTIVE_MAINTENANCE_STATUS }, dueDate: { lt: toDbDate(today) } } : {},
+        query.q
+          ? {
+              OR: [
+                { title: { contains: query.q, mode: 'insensitive' } },
+                { asset: { number: { contains: query.q, mode: 'insensitive' } } },
+                { asset: { name: { contains: query.q, mode: 'insensitive' } } },
+                ...(sequence !== null ? [{ sequence }] : []),
+              ],
+            }
+          : {},
+      ],
+    };
+    const orderBy: Prisma.MaintenanceOrderOrderByWithRelationInput[] =
+      query.sort === 'priority'
+        ? [{ priority: 'desc' }, { dueDate: 'asc' }]
+        : query.sort.endsWith('number')
+          ? [{ sequence: query.sort.startsWith('-') ? 'desc' : 'asc' }]
+          : [{ dueDate: query.sort.startsWith('-') ? 'desc' : 'asc' }, { sequence: 'asc' }];
+    return this.db.run(tenantOf(ctx).id, async (tx) => {
+      const [total, rows] = await Promise.all([
+        tx.maintenanceOrder.count({ where }),
+        tx.maintenanceOrder.findMany({
+          where,
+          include,
+          orderBy: [...orderBy, { id: 'asc' }],
+          skip: (query.page - 1) * query.pageSize,
+          take: query.pageSize,
+        }),
+      ]);
+      return { total, page: query.page, pageSize: query.pageSize, items: rows.map((r) => toDto(r, today)) };
+    });
+  }
+
+  async get(ctx: FloweraRequestContext, id: string): Promise<MaintenanceOrder> {
+    return this.db.run(tenantOf(ctx).id, async (tx) => {
+      const row = await tx.maintenanceOrder.findUnique({ where: { id }, include });
+      if (!row) throw notFound('Auftrag nicht gefunden');
+      return toDto(row, todayInZurich());
+    });
+  }
+
+  async create(ctx: FloweraRequestContext, input: CreateOrder): Promise<MaintenanceOrder> {
+    const t = tenantOf(ctx);
+    return this.db.run(t.id, async (tx) => {
+      await assertAsset(tx, input.assetId);
+      if (input.assigneeId) await assertAssignee(tx, input.assigneeId);
+      // Fortlaufende Nummer pro Mandant; die Sperre serialisiert gleichzeitiges Erfassen.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'maintenance:' + t.id}, 0))`;
+      const last = await tx.maintenanceOrder.aggregate({ _max: { sequence: true } });
+      const row = await tx.maintenanceOrder.create({
+        data: {
+          tenantId: t.id,
+          sequence: (last._max.sequence ?? 0) + 1,
+          title: input.title,
+          description: input.description ?? null,
+          type: input.type,
+          priority: input.priority,
+          status: input.status,
+          assetId: input.assetId,
+          assigneeId: input.assigneeId ?? null,
+          dueDate: toDbDate(input.dueDate),
+        },
+        include,
+      });
+      await this.audit.tenant(tx, ctx, {
+        action: 'maintenance.create',
+        objectType: 'maintenance_order',
+        objectId: row.id,
+        metadata: { number: formatMaintenanceNumber(row.sequence), assetId: row.assetId },
+      });
+      return toDto(row, todayInZurich());
+    });
+  }
+
+  async update(ctx: FloweraRequestContext, id: string, input: UpdateOrder): Promise<MaintenanceOrder> {
+    return this.db.run(tenantOf(ctx).id, async (tx) => {
+      const existing = await findForChange(tx, id);
+      if (input.assetId && input.assetId !== existing.assetId) await assertAsset(tx, input.assetId);
+      if (input.assigneeId && input.assigneeId !== existing.assigneeId) await assertAssignee(tx, input.assigneeId);
+      const row = await tx.maintenanceOrder.update({
+        where: { id },
+        data: { ...input, dueDate: input.dueDate === undefined ? undefined : toDbDate(input.dueDate) },
+        include,
+      });
+      await this.audit.tenant(tx, ctx, {
+        action: 'maintenance.update',
+        objectType: 'maintenance_order',
+        objectId: id,
+        metadata: { fields: Object.keys(input) },
+      });
+      return toDto(row, todayInZurich());
+    });
+  }
+
+  async changeStatus(ctx: FloweraRequestContext, id: string, input: StatusChange): Promise<MaintenanceOrder> {
+    return this.db.run(tenantOf(ctx).id, async (tx) => {
+      const existing = await findForChange(tx, id);
+      if (existing.status === input.status) {
+        throw conflict('MAINTENANCE_STATUS_UNCHANGED', `Der Auftrag ist bereits «${MAINTENANCE_STATUS_LABELS[input.status]}»`);
+      }
+      if (!MAINTENANCE_TRANSITIONS[existing.status].includes(input.status)) {
+        throw conflict(
+          'MAINTENANCE_TRANSITION_INVALID',
+          `Wechsel von «${MAINTENANCE_STATUS_LABELS[existing.status]}» zu «${MAINTENANCE_STATUS_LABELS[input.status]}» ist nicht möglich`,
+        );
+      }
+      const completed = input.status === 'completed';
+      const row = await tx.maintenanceOrder.update({
+        where: { id },
+        data: {
+          status: input.status,
+          resultNote: MAINTENANCE_FINAL_STATUS.includes(input.status) ? input.note : existing.resultNote,
+          completedAt: completed ? new Date() : null,
+          completedById: completed ? ctx.user!.id : null,
+        },
+        include,
+      });
+      await this.audit.tenant(tx, ctx, {
+        action: 'maintenance.status',
+        objectType: 'maintenance_order',
+        objectId: id,
+        metadata: { from: existing.status, to: input.status },
+      });
+      return toDto(row, todayInZurich());
+    });
+  }
+
+  async remove(ctx: FloweraRequestContext, id: string): Promise<void> {
+    await this.db.run(tenantOf(ctx).id, async (tx) => {
+      const existing = await tx.maintenanceOrder.findUnique({ where: { id } });
+      if (!existing) throw notFound('Auftrag nicht gefunden');
+      if (existing.status !== 'open') {
+        throw conflict('MAINTENANCE_NOT_DELETABLE', 'Nur offene Aufträge können gelöscht werden. Bitte stattdessen abbrechen.');
+      }
+      await tx.maintenanceOrder.delete({ where: { id } });
+      await this.audit.tenant(tx, ctx, {
+        action: 'maintenance.delete',
+        objectType: 'maintenance_order',
+        objectId: id,
+        metadata: { number: formatMaintenanceNumber(existing.sequence) },
+      });
+    });
+  }
+}
+
+async function findForChange(tx: Tx, id: string) {
+  // Zeile sperren, damit parallele Statuswechsel nacheinander geprüft werden.
+  const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM maintenance_orders WHERE id = ${id}::uuid FOR UPDATE`;
+  if (locked.length === 0) throw notFound('Auftrag nicht gefunden');
+  const existing = await tx.maintenanceOrder.findUniqueOrThrow({ where: { id } });
+  if (MAINTENANCE_FINAL_STATUS.includes(existing.status)) {
+    throw conflict('MAINTENANCE_FINAL', 'Abgeschlossene oder abgebrochene Aufträge können nicht mehr geändert werden');
+  }
+  return existing;
+}
+
+async function assertAsset(tx: Tx, assetId: string): Promise<void> {
+  // RLS: Anlagen anderer Mandanten sind unsichtbar und gelten als nicht vorhanden.
+  const asset = await tx.asset.findUnique({ where: { id: assetId }, select: { id: true } });
+  if (!asset) throw unprocessable('Anlage nicht gefunden', { assetId: 'Anlage nicht gefunden' });
+}
+
+async function assertAssignee(tx: Tx, userId: string): Promise<void> {
+  const membership = await tx.membership.findFirst({ where: { userId, status: 'active' }, select: { id: true } });
+  if (!membership) throw unprocessable('Zuständige Person nicht gefunden', { assigneeId: 'Person ist kein aktives Mitglied' });
+}

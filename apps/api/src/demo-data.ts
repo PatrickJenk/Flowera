@@ -36,6 +36,17 @@ interface DemoTenant {
     longitude?: number;
     manufacturer?: string;
   }>;
+  /** Instandhaltungsaufträge; `asset` verweist auf eine Anlagennummer, Fälligkeit relativ zu heute. */
+  maintenance?: Array<{
+    title: string;
+    asset: string;
+    type: 'inspection' | 'preventive' | 'corrective' | 'fault';
+    priority?: 'low' | 'normal' | 'high' | 'urgent';
+    dueInDays: number;
+    assignee?: string;
+    status?: 'open' | 'planned' | 'in_progress' | 'completed';
+    resultNote?: string;
+  }>;
 }
 
 const DEMO_TENANTS: DemoTenant[] = [
@@ -147,6 +158,36 @@ const DEMO_TENANTS: DemoTenant[] = [
       },
       { number: 'KA-2001', name: 'Kabel Dorfplatz–Schulhaus (Demo)', type: 'cable', parent: 'TS-101' },
       { number: 'PV-01', name: 'PV-Anlage Werkhof (Demo)', type: 'pv_plant', city: 'Musterdorf', latitude: 46.948, longitude: 7.437 },
+    ],
+    maintenance: [
+      {
+        title: 'Jahresinspektion Trafostation (Demo)',
+        asset: 'TS-101',
+        type: 'inspection',
+        dueInDays: -3,
+        assignee: 'marco.brunner@demo-energie.example',
+        status: 'planned',
+      },
+      { title: 'Ölprobe Transformator T1 (Demo)', asset: 'TS-101.T1', type: 'preventive', dueInDays: 14, status: 'open' },
+      {
+        title: 'Störung Schutzrelais (Demo)',
+        asset: 'UW-01.SA1',
+        type: 'fault',
+        priority: 'urgent',
+        dueInDays: 1,
+        assignee: 'marco.brunner@demo-energie.example',
+        status: 'in_progress',
+      },
+      {
+        title: 'Reinigung PV-Module (Demo)',
+        asset: 'PV-01',
+        type: 'preventive',
+        priority: 'low',
+        dueInDays: -20,
+        assignee: 'marco.brunner@demo-energie.example',
+        status: 'completed',
+        resultNote: 'Module gereinigt, keine Schäden festgestellt.',
+      },
     ],
   },
   {
@@ -283,6 +324,35 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
           },
         });
         assetIds.set(asset.number, created.id);
+      }
+      let sequence = 0;
+      for (const order of demo.maintenance ?? []) {
+        const assignee = order.assignee ? await tx.user.findUniqueOrThrow({ where: { email: order.assignee } }) : null;
+        const target = order.status ?? 'open';
+        const created = await tx.maintenanceOrder.create({
+          data: {
+            tenantId: tenant.id,
+            sequence: ++sequence,
+            title: order.title,
+            type: order.type,
+            priority: order.priority ?? 'normal',
+            status: target === 'planned' ? 'planned' : 'open',
+            assetId: assetIds.get(order.asset)!,
+            assigneeId: assignee?.id ?? null,
+            dueDate: toDbDate(addDays(todayInZurich(), order.dueInDays)),
+            isDemo: true,
+          },
+        });
+        // Statuswechsel über den erlaubten Ablauf (Datenbank-Trigger).
+        if (target === 'in_progress' || target === 'completed') {
+          await tx.maintenanceOrder.update({ where: { id: created.id }, data: { status: 'in_progress' } });
+        }
+        if (target === 'completed') {
+          await tx.maintenanceOrder.update({
+            where: { id: created.id },
+            data: { status: 'completed', completedAt: new Date(), completedById: assignee!.id, resultNote: order.resultNote ?? 'Erledigt' },
+          });
+        }
       }
       await tx.auditEvent.create({
         data: {

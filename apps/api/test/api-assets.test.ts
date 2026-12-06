@@ -187,11 +187,21 @@ describe('Anlagenregister (F10)', () => {
     const ivo = await login(app, USERS.engineeringAdmin);
     expect((await ivo.get(`${I}/assets`).expect(403)).body.code).toBe('MODULE_DISABLED');
     const studio = await login(app, USERS.studio);
+    await studio
+      .put(`/api/v1/studio/tenants/${energyTenantId}/modules/maintenance`)
+      .set('Origin', ORIGIN)
+      .send({ enabled: false })
+      .expect(204);
     await studio.put(`/api/v1/studio/tenants/${energyTenantId}/modules/assets`).set('Origin', ORIGIN).send({ enabled: false }).expect(204);
     expect((await member.get(`${E}/assets/tree`).expect(403)).body.code).toBe('MODULE_DISABLED');
     const context = await member.get(`${E}/context`).expect(200);
     expect(JSON.stringify(context.body)).not.toContain('anlagen');
     await studio.put(`/api/v1/studio/tenants/${energyTenantId}/modules/assets`).set('Origin', ORIGIN).send({ enabled: true }).expect(204);
+    await studio
+      .put(`/api/v1/studio/tenants/${energyTenantId}/modules/maintenance`)
+      .set('Origin', ORIGIN)
+      .send({ enabled: true })
+      .expect(204);
     await member.get(`${E}/assets/tree`).expect(200);
   });
 });

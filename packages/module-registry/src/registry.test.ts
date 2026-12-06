@@ -84,7 +84,10 @@ describe('Branchenvorlagen', () => {
     for (const [key, modules] of Object.entries(doc.templates)) expect(registry.template(key)?.modules).toEqual(modules);
   });
   it('aktiviert nur verfügbare Module und meldet geplante', () => {
-    expect(registry.resolveTemplate('energy')).toEqual({ enable: ['contacts', 'projects', 'time', 'assets'], planned: ['maintenance'] });
+    expect(registry.resolveTemplate('energy')).toEqual({
+      enable: ['contacts', 'projects', 'time', 'assets', 'maintenance'],
+      planned: [],
+    });
   });
 });
 

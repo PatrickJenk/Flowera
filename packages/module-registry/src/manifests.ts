@@ -92,15 +92,19 @@ export const MODULES: readonly ModuleManifest[] = [
   {
     key: 'maintenance',
     name: 'Instandhaltung',
-    description: 'Wartungsaufträge mit Fälligkeit und Status.',
-    version: '0.0.0',
+    description: 'Instandhaltungsaufträge für Anlagen mit Fälligkeit, Status und Zuständigkeit.',
+    version: '0.1.0',
     category: 'energy',
-    status: 'planned',
+    status: 'available',
     dependencies: ['assets'],
-    permissions: [],
-    navigation: [],
-    apiRoutes: [],
-    dataModels: [],
+    permissions: [
+      { key: 'maintenance.read', label: 'Aufträge anzeigen' },
+      { key: 'maintenance.write', label: 'Aufträge erfassen, bearbeiten und abschliessen' },
+      { key: 'maintenance.delete', label: 'Offene Aufträge löschen' },
+    ],
+    navigation: [{ label: 'Instandhaltung', path: 'instandhaltung', icon: 'maintenance', permission: 'maintenance.read' }],
+    apiRoutes: ['maintenance-orders'],
+    dataModels: ['MaintenanceOrder'],
   },
 ];
 

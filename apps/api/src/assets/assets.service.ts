@@ -199,10 +199,17 @@ export class AssetsService {
 
   async remove(ctx: FloweraRequestContext, id: string): Promise<void> {
     await this.db.run(tenantOf(ctx).id, async (tx) => {
-      const existing = await tx.asset.findUnique({ where: { id }, include: { _count: { select: { children: true } } } });
+      const existing = await tx.asset.findUnique({
+        where: { id },
+        include: { _count: { select: { children: true, maintenanceOrders: true } } },
+      });
       if (!existing) throw notFound('Anlage nicht gefunden');
       if (existing._count.children > 0) {
         throw conflict('ASSET_HAS_CHILDREN', 'Diese Anlage hat Unteranlagen. Bitte zuerst umhängen oder löschen.');
+      }
+      // Auch bei deaktiviertem Modul Instandhaltung: Aufträge bleiben als Nachweis erhalten.
+      if (existing._count.maintenanceOrders > 0) {
+        throw conflict('ASSET_HAS_ORDERS', 'Für diese Anlage bestehen Instandhaltungsaufträge. Sie kann nicht gelöscht werden.');
       }
       await tx.asset.delete({ where: { id } });
       await this.audit.tenant(tx, ctx, { action: 'asset.delete', objectType: 'asset', objectId: id });

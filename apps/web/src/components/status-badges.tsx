@@ -1,4 +1,8 @@
 import {
+  MAINTENANCE_PRIORITY_LABELS,
+  MAINTENANCE_STATUS_LABELS,
+  type MaintenancePriority,
+  type MaintenanceStatus,
   ASSET_STATUS_LABELS,
   type AssetStatus,
   PROJECT_STATUS_LABELS,
@@ -40,4 +44,26 @@ export function TimeStatusBadge({ status }: { status: TimeEntryStatus }) {
 
 export function AssetStatusBadge({ status }: { status: AssetStatus }) {
   return <Badge tone={ASSET_TONES[status]}>{ASSET_STATUS_LABELS[status]}</Badge>;
+}
+
+const MAINTENANCE_TONES: Record<MaintenanceStatus, Tone> = {
+  open: 'neutral',
+  planned: 'info',
+  in_progress: 'warning',
+  completed: 'success',
+  cancelled: 'neutral',
+};
+
+const PRIORITY_TONES: Record<MaintenancePriority, Tone> = { low: 'neutral', normal: 'neutral', high: 'warning', urgent: 'danger' };
+
+export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {
+  return <Badge tone={MAINTENANCE_TONES[status]}>{MAINTENANCE_STATUS_LABELS[status]}</Badge>;
+}
+
+export function PriorityBadge({ priority }: { priority: MaintenancePriority }) {
+  return <Badge tone={PRIORITY_TONES[priority]}>{MAINTENANCE_PRIORITY_LABELS[priority]}</Badge>;
+}
+
+export function OverdueBadge() {
+  return <Badge tone="danger">Überfällig</Badge>;
 }

@@ -2,7 +2,7 @@
 
 Modulare, mandantenfähige ERP Plattform für Schweizer KMU. *Software that grows with you.*
 
-Stand: **Meilenstein 4 (Anlagenregister)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
+Stand: **Meilenstein 5 (Instandhaltung, Energy MVP)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
 
 ## Schnellstart (Windows)
 

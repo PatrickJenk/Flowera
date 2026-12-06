@@ -113,26 +113,27 @@ model Session {
 }
 
 model Tenant {
-  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug           String                @unique
-  name           String
-  templateKey    String                @map("template_key")
-  status         TenantStatus          @default(active)
-  brandColor     String                @default("#0F766E") @map("brand_color")
+  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug              String                @unique
+  name              String
+  templateKey       String                @map("template_key")
+  status            TenantStatus          @default(active)
+  brandColor        String                @default("#0F766E") @map("brand_color")
   /// Aktuelles Logo; Fremdschlüssel (id, logo_asset_id) -> tenant_assets(tenant_id, id) nur in SQL (Migration 0004).
-  logoAssetId    String?               @map("logo_asset_id") @db.Uuid
-  isDemo         Boolean               @default(false) @map("is_demo")
-  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
-  roles          Role[]
-  memberships    Membership[]
-  modules        TenantModule[]
-  contacts       Contact[]
-  projects       Project[]
-  timeEntries    TimeEntry[]
-  configVersions TenantConfigVersion[]
-  assetsList     Asset[]
-  assets         TenantAsset[]
+  logoAssetId       String?               @map("logo_asset_id") @db.Uuid
+  isDemo            Boolean               @default(false) @map("is_demo")
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles             Role[]
+  memberships       Membership[]
+  modules           TenantModule[]
+  contacts          Contact[]
+  projects          Project[]
+  timeEntries       TimeEntry[]
+  configVersions    TenantConfigVersion[]
+  assetsList        Asset[]
+  maintenanceOrders MaintenanceOrder[]
+  assets            TenantAsset[]
 
   @@map("tenants")
 }
@@ -158,18 +159,20 @@ model Role {
 }
 
 model Membership {
-  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId        String           @map("tenant_id") @db.Uuid
-  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  userId          String           @map("user_id") @db.Uuid
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roleId          String           @map("role_id") @db.Uuid
-  role            Role             @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Restrict)
-  status          MembershipStatus @default(active)
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
-  timeEntries     TimeEntry[]      @relation("TimeEntryPerson")
-  reviewedEntries TimeEntry[]      @relation("TimeEntryReviewer")
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String             @map("tenant_id") @db.Uuid
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId          String             @map("user_id") @db.Uuid
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId          String             @map("role_id") @db.Uuid
+  role            Role               @relation(fields: [tenantId, roleId], references: [tenantId, id], onDelete: Restrict)
+  status          MembershipStatus   @default(active)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  timeEntries     TimeEntry[]        @relation("TimeEntryPerson")
+  reviewedEntries TimeEntry[]        @relation("TimeEntryReviewer")
+  assignedOrders  MaintenanceOrder[] @relation("MaintenanceAssignee")
+  completedOrders MaintenanceOrder[] @relation("MaintenanceCompleter")
 
   @@unique([tenantId, userId])
   @@index([userId])
@@ -325,33 +328,89 @@ model TenantAsset {
 
 /// Technische Anlage (Energy). Hierarchie nur innerhalb eines Mandanten; Zyklen verhindert ein Trigger.
 model Asset {
-  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId       String      @map("tenant_id") @db.Uuid
-  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  number         String
-  name           String
-  type           AssetType
-  status         AssetStatus @default(in_operation)
-  parentId       String?     @map("parent_id") @db.Uuid
-  parent         Asset?      @relation("AssetHierarchy", fields: [tenantId, parentId], references: [tenantId, id], onDelete: Restrict)
-  children       Asset[]     @relation("AssetHierarchy")
-  street         String?
-  postalCode     String?     @map("postal_code")
-  city           String?
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String             @map("tenant_id") @db.Uuid
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  number            String
+  name              String
+  type              AssetType
+  status            AssetStatus        @default(in_operation)
+  parentId          String?            @map("parent_id") @db.Uuid
+  parent            Asset?             @relation("AssetHierarchy", fields: [tenantId, parentId], references: [tenantId, id], onDelete: Restrict)
+  children          Asset[]            @relation("AssetHierarchy")
+  maintenanceOrders MaintenanceOrder[]
+  street            String?
+  postalCode        String?            @map("postal_code")
+  city              String?
   /// WGS84 (EPSG:4326); Umstellung auf PostGIS siehe ADR 0009.
-  latitude       Decimal?    @db.Decimal(9, 6)
-  longitude      Decimal?    @db.Decimal(9, 6)
-  commissionedOn DateTime?   @map("commissioned_on") @db.Date
-  manufacturer   String?
-  model          String?
-  serialNumber   String?     @map("serial_number")
-  notes          String?
-  isDemo         Boolean     @default(false) @map("is_demo")
-  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  latitude          Decimal?           @db.Decimal(9, 6)
+  longitude         Decimal?           @db.Decimal(9, 6)
+  commissionedOn    DateTime?          @map("commissioned_on") @db.Date
+  manufacturer      String?
+  model             String?
+  serialNumber      String?            @map("serial_number")
+  notes             String?
+  isDemo            Boolean            @default(false) @map("is_demo")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
   @@index([tenantId, parentId])
   @@map("assets")
+}
+
+enum MaintenanceType {
+  inspection
+  preventive
+  corrective
+  fault
+}
+
+enum MaintenancePriority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum MaintenanceStatus {
+  open
+  planned
+  in_progress
+  completed
+  cancelled
+}
+
+/// Instandhaltungsauftrag (F11). Abgeschlossene und abgebrochene Aufträge sind per Trigger unveränderlich.
+model MaintenanceOrder {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String              @map("tenant_id") @db.Uuid
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Fortlaufend pro Mandant, Anzeige als IH-000001.
+  sequence      Int
+  title         String
+  description   String?
+  type          MaintenanceType
+  priority      MaintenancePriority @default(normal)
+  status        MaintenanceStatus   @default(open)
+  assetId       String              @map("asset_id") @db.Uuid
+  asset         Asset               @relation(fields: [tenantId, assetId], references: [tenantId, id], onDelete: Restrict)
+  assigneeId    String?             @map("assignee_id") @db.Uuid
+  assignee      Membership?         @relation("MaintenanceAssignee", fields: [tenantId, assigneeId], references: [tenantId, userId], onDelete: Restrict)
+  dueDate       DateTime            @map("due_date") @db.Date
+  completedAt   DateTime?           @map("completed_at") @db.Timestamptz(3)
+  completedById String?             @map("completed_by_id") @db.Uuid
+  completedBy   Membership?         @relation("MaintenanceCompleter", fields: [tenantId, completedById], references: [tenantId, userId], onDelete: Restrict)
+  resultNote    String?             @map("result_note")
+  isDemo        Boolean             @default(false) @map("is_demo")
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, sequence])
+  @@index([tenantId, status, dueDate])
+  @@index([tenantId, assetId])
+  @@index([tenantId, assigneeId])
+  @@map("maintenance_orders")
 }

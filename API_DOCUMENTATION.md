@@ -68,7 +68,13 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 | GET | `/t/{slug}/assets/tree` | `assets.read`; alle Anlagen in Baumreihenfolge mit `depth` (höchstens 2000, sonst `truncated`) |
 | GET | `/t/{slug}/assets/{id}` | `assets.read`; inkl. Pfad (`ancestors`) und Unteranlagen |
 | POST, PATCH | `/t/{slug}/assets[/{id}]` | `assets.write`; 409 `ASSET_NUMBER_TAKEN`, 422 bei fremder oder unbekannter übergeordneter Anlage, Zyklus oder mehr als 8 Ebenen |
-| DELETE | `/t/{slug}/assets/{id}` | `assets.delete`; 409 `ASSET_HAS_CHILDREN` |
+| DELETE | `/t/{slug}/assets/{id}` | `assets.delete`; 409 `ASSET_HAS_CHILDREN` oder `ASSET_HAS_ORDERS` |
+| GET | `/t/{slug}/maintenance-orders` | `maintenance.read` + Modul aktiv; Filter `q` (auch Nummer «IH-12»), `status` (einzeln, `active`, `done`), `assetId`, `assignee=me`, `overdue=true`, `sort`, Seiten |
+| GET | `/t/{slug}/maintenance-orders/{id}` | `maintenance.read` |
+| POST | `/t/{slug}/maintenance-orders` | `maintenance.write`; Status `open` oder `planned`; 422 bei fremder Anlage oder Person |
+| PATCH | `/t/{slug}/maintenance-orders/{id}` | `maintenance.write`; ohne Status; 409 `MAINTENANCE_FINAL` bei erledigten Aufträgen |
+| POST | `/t/{slug}/maintenance-orders/{id}/status` | `maintenance.write`; `{ status, note }`, `note` Pflicht für `completed` und `cancelled`; 409 `MAINTENANCE_TRANSITION_INVALID`, `MAINTENANCE_STATUS_UNCHANGED`, `MAINTENANCE_FINAL` |
+| DELETE | `/t/{slug}/maintenance-orders/{id}` | `maintenance.delete`; nur offene Aufträge (409 `MAINTENANCE_NOT_DELETABLE`) |
 
 Kontakte: Query `q` (Name, E-Mail, Ort), `type` (`person`, `company`), `sort` (`name`, `-name`, `createdAt`, `-createdAt`).
 

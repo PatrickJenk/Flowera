@@ -299,6 +299,78 @@ describe('Anlagen (flowera_app)', () => {
   });
 });
 
+describe('Instandhaltung (flowera_app)', () => {
+  let seq = 1000;
+  const insertOrder = (c: pg.PoolClient, tenantId: string, assetId: string, options: { assignee?: string; status?: string } = {}) =>
+    c.query(
+      `INSERT INTO maintenance_orders (tenant_id, sequence, title, type, asset_id, assignee_id, status, due_date, updated_at)
+       VALUES ($1, $2, 'Test', 'inspection', $3, $4, $5, current_date, now()) RETURNING id`,
+      [tenantId, ++seq, assetId, options.assignee ?? null, options.status ?? 'open'],
+    );
+  const firstAsset = (tenantId: string) =>
+    asTenant(tenantId, (c) => c.query('SELECT id FROM assets ORDER BY number LIMIT 1')).then((r) => r.rows[0].id as string);
+
+  it('sieht nur eigene Aufträge und verhindert fremde Anlagen und Personen', async () => {
+    const { rows } = await asTenant(ids.energy, (c) => c.query('SELECT DISTINCT tenant_id FROM maintenance_orders'));
+    expect(rows.map((r) => r.tenant_id)).toEqual([ids.energy]);
+    expect((await appPool.query('SELECT count(*)::int AS n FROM maintenance_orders')).rows[0].n).toBe(0);
+    const energyAsset = await firstAsset(ids.energy);
+    const engineeringAsset = await asTenant(ids.engineering, (c) =>
+      c.query("INSERT INTO assets (tenant_id, number, name, type, updated_at) VALUES ($1, 'ING-M', 'X', 'other', now()) RETURNING id", [
+        ids.engineering,
+      ]),
+    ).then((r) => r.rows[0].id as string);
+    expect(await pgCode(asTenant(ids.energy, (c) => insertOrder(c, ids.energy, engineeringAsset)))).toBe('23503');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertOrder(c, ids.energy, energyAsset, { assignee: ids.engineeringMember })))).toBe(
+      '23503',
+    );
+    expect(await pgCode(asTenant(ids.energy, (c) => insertOrder(c, ids.engineering, engineeringAsset)))).toBe('42501');
+  });
+
+  it('erzwingt Anfangsstatus, Statusablauf und Abschlussangaben', async () => {
+    const asset = await firstAsset(ids.energy);
+    expect(await pgCode(asTenant(ids.energy, (c) => insertOrder(c, ids.energy, asset, { status: 'in_progress' })))).toBe('23514');
+    const id = await asTenant(ids.energy, (c) => insertOrder(c, ids.energy, asset)).then((r) => r.rows[0].id as string);
+    const update = (sql: string, params: unknown[] = []) => pgCode(asTenant(ids.energy, (c) => c.query(sql, [id, ...params])));
+    // offen -> abgeschlossen ist nicht erlaubt
+    expect(
+      await update(
+        "UPDATE maintenance_orders SET status = 'completed', completed_at = now(), completed_by_id = $2, result_note = 'x' WHERE id = $1",
+        [ids.energyMember],
+      ),
+    ).toBe('23514');
+    expect(await update("UPDATE maintenance_orders SET status = 'in_progress' WHERE id = $1")).toBe('ok');
+    // Abschluss ohne Person oder Bemerkung
+    expect(await update("UPDATE maintenance_orders SET status = 'completed', completed_at = now(), result_note = 'x' WHERE id = $1")).toBe(
+      '23514',
+    );
+    expect(
+      await update("UPDATE maintenance_orders SET status = 'completed', completed_at = now(), completed_by_id = $2 WHERE id = $1", [
+        ids.energyMember,
+      ]),
+    ).toBe('23514');
+    // Nur offene Aufträge sind löschbar
+    expect(await update('DELETE FROM maintenance_orders WHERE id = $1')).toBe('23514');
+    expect(
+      await update(
+        "UPDATE maintenance_orders SET status = 'completed', completed_at = now(), completed_by_id = $2, result_note = 'ok' WHERE id = $1",
+        [ids.energyMember],
+      ),
+    ).toBe('ok');
+    // Abgeschlossen: unveränderlich, auch für die Eigentümerrolle
+    expect(await update("UPDATE maintenance_orders SET title = 'neu' WHERE id = $1")).toBe('23514');
+    expect(await update('DELETE FROM maintenance_orders WHERE id = $1')).toBe('23514');
+    const prisma = ownerClient();
+    try {
+      await expect(prisma.maintenanceOrder.update({ where: { id }, data: { title: 'neu' } })).rejects.toThrow();
+      // Die Anlage eines Auftrags kann nicht gelöscht werden.
+      await expect(prisma.asset.delete({ where: { id: asset } })).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+});
+
 describe('Konfigurationsversionen und Dateien', () => {
   it('Versionen sind unveränderlich und für die Datenebene unsichtbar', async () => {
     const { rows } = await platformPool.query('SELECT count(*)::int AS n FROM tenant_config_versions');
@@ -338,7 +410,7 @@ describe('Konfigurationsversionen und Dateien', () => {
 
 describe('Kontrollebene (flowera_platform)', () => {
   it('hat keinen Zugriff auf Fachdaten', async () => {
-    for (const table of ['contacts', 'projects', 'time_entries', 'assets']) {
+    for (const table of ['contacts', 'projects', 'time_entries', 'assets', 'maintenance_orders']) {
       expect(await pgCode(platformPool.query(`SELECT * FROM ${table}`))).toBe('42501');
     }
   });

@@ -12,6 +12,7 @@
 | [0007](docs/adr/0007-modulausbau-und-zeitfreigabe.md) | Ausbau von Modulen und Freigabe von Zeiteinträgen | angenommen |
 | [0008](docs/adr/0008-konfigurationsversionen-und-dateien.md) | Versionierte Mandantenkonfiguration und Logos | angenommen |
 | [0009](docs/adr/0009-anlagenregister-und-standorte.md) | Anlagenregister: Hierarchie und Standorte ohne PostGIS | angenommen |
+| [0010](docs/adr/0010-instandhaltungsauftraege.md) | Instandhaltungsaufträge: Statusablauf, Nummern und Unveränderlichkeit | angenommen |
 
 ## Offene Entscheidungen
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0 · Meilenstein 5 Instandhaltung (2026-12-06)
+
+### Hinzugefügt
+- Modul **Instandhaltung** (F11), Branche Energie, abhängig von «Anlagen»:
+  - Aufträge mit Art (Inspektion, Wartung, Instandsetzung, Störung), Priorität, Fälligkeit, zuständiger Person
+  - fortlaufende Nummer pro Mandant (`IH-000001`)
+  - Statusablauf offen, geplant, in Arbeit, abgeschlossen, abgebrochen; Abschluss mit Ergebnis, Abbruch mit Begründung
+  - Überfällig-Kennzeichen, Ansichten (nicht erledigt, überfällig, mir zugewiesen, erledigt), Suche nach Nummer, Titel und Anlage
+- Kundenportal: Auftragsliste, Detail mit Statusaktionen, offene Aufträge auf der Anlagenseite, Erfassen direkt aus einer Anlage
+- Dashboard: offene und überfällige Aufträge
+- Migration `0006_maintenance`:
+  - RLS und Grants nach Muster, kein Zugriff der Kontrollebene
+  - zusammengesetzte Fremdschlüssel auf Anlage und Mitgliedschaften
+  - Trigger für Statusablauf, Anfangsstatus und Unveränderlichkeit erledigter Aufträge
+  - CHECK-Regeln für Abschluss und Bemerkung
+  - Systemrollen additiv erweitert (Mitarbeit: lesen und bearbeiten, Lesezugriff: lesen)
+- Anlagen mit Aufträgen sind nicht löschbar (409 `ASSET_HAS_ORDERS`)
+- Synthetische Demoaufträge für Demo Energie AG
+- ADR 0010, docs/Meilenstein_5.md
+- Tests: 5 API-Tests, 2 Datenbanktests, 2 Browsertests
+
+### Geändert
+- Kein reales Modul ist mehr «geplant». Die Regel für geplante Module bleibt über Registry-Tests mit synthetischen Modulen abgedeckt.
+
 ## 0.4.0 · Meilenstein 4 Anlagenregister (2026-12-06)
 
 ### Hinzugefügt

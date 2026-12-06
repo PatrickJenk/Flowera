@@ -116,6 +116,10 @@ export interface DashboardData {
   myRecentMinutes: number | null;
   /** Eingereichte Zeiteinträge anderer Mitglieder, die auf Freigabe warten. */
   pendingApprovalCount: number | null;
+  /** Offene, geplante und laufende Instandhaltungsaufträge. */
+  openMaintenanceCount: number | null;
+  /** Davon mit Fälligkeit vor heute (Europe/Zurich). */
+  overdueMaintenanceCount: number | null;
   enabledModules: Array<{ key: string; name: string }>;
   recentActivity: AuditEvent[] | null;
 }

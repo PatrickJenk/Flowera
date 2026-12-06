@@ -14,9 +14,17 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 | F08 | P1 | Projekte | Kontaktbezug und Status validiert | Umgesetzt | `api-projects-time.test.ts`, `rls.test.ts`, E2E |
 | F09 | P1 | Zeiterfassung | Projektbezug, Dauer und Freigabe validiert | Umgesetzt | `api-projects-time.test.ts`, `rls.test.ts`, E2E |
 | F10 | P1 | Anlagen | Hierarchie und Standort mit Mandantentests | Umgesetzt | Meilenstein 4, ADR 0009 |
-| F11 | P1 | Wartung | Auftrag, Fälligkeit, Status und Audit | Offen | |
+| F11 | P1 | Wartung | Auftrag, Fälligkeit, Status und Audit | Umgesetzt | Meilenstein 5, ADR 0010 |
 | F12 | P0 | Security und Restore | Isolation E2E, Scan und Restore protokolliert | Teilweise | Isolation E2E und `pnpm audit` erledigt; Restore offen |
 | F13 | P2 | Website | Erst nach Pilotfreigabe | Offen | |
+
+## Weitere Punkte aus Meilenstein 5
+
+- Wiederkehrende Wartungspläne (Intervalle je Anlagentyp) mit automatischer Auftragserzeugung
+- Zeitbuchung, Material und Kosten auf Aufträge
+- Protokollierter Import historischer Aufträge
+- Verweis eines Korrekturauftrags auf einen erledigten Auftrag
+- Benachrichtigung bei Zuweisung und Überfälligkeit (E-Mail, nach Datenschutzprüfung)
 
 ## Weitere Punkte aus Meilenstein 4
 
