@@ -118,10 +118,13 @@ export class ContactsService {
 
   async remove(ctx: FloweraRequestContext, id: string): Promise<void> {
     await this.db.run(tenantOf(ctx).id, async (tx) => {
-      const existing = await tx.contact.findUnique({ where: { id }, include: { _count: { select: { persons: true } } } });
+      const existing = await tx.contact.findUnique({ where: { id }, include: { _count: { select: { persons: true, projects: true } } } });
       if (!existing) throw notFound('Kontakt nicht gefunden');
       if (existing._count.persons > 0) {
         throw conflict('CONTACT_IN_USE', 'Dieser Firma sind noch Personen zugeordnet');
+      }
+      if (existing._count.projects > 0) {
+        throw conflict('CONTACT_IN_USE', 'Dieser Kontakt ist Kunde in einem oder mehreren Projekten');
       }
       await tx.contact.delete({ where: { id } });
       await this.audit.tenant(tx, ctx, { action: 'contact.delete', objectType: 'contact', objectId: id });

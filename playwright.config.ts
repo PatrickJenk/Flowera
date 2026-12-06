@@ -12,6 +12,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [['list']],
   outputDir: '.tools/playwright-results',
+  globalTeardown: './tests/e2e/global-teardown.ts',
   use: {
     baseURL: 'http://localhost:3100',
     channel: process.env.PLAYWRIGHT_CHANNEL ?? 'msedge',

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.2.0 · Meilenstein 2 Projekte und Zeiterfassung (2026-12-06)
+
+### Hinzugefügt
+- Modul **Projekte** (F08):
+  - Projektnummer eindeutig pro Mandant, Status, Kunde aus Kontakten, Laufzeit
+  - Suche, Filter
+  - Löschschutz bei erfasster Zeit, kein Abschluss mit offenen Einreichungen
+- Modul **Zeiterfassung** (F09):
+  - eigene Zeit erfassen, Wochenübersicht, Dauer als «1:30», «1,5» oder «90m»
+  - Tageslimit von 24 Stunden, keine Zeit in der Zukunft
+  - Einreichen, Freigeben und Zurückweisen nach dem Vier Augen Prinzip
+- Migration `0003_projects_time`:
+  - RLS und Grants wie bisher
+  - zusammengesetzte Fremdschlüssel für Kunde, Projekt, Person und Prüfer
+  - CHECK-Regeln
+  - Trigger, der freigegebene Zeiteinträge unveränderlich macht
+- Systemrollen «Mitarbeit» und «Lesezugriff» erhalten die neuen Rechte per additiver Datenmigration
+- Dashboard: offene Projekte, eigene Zeit der letzten 7 Tage, offene Freigaben
+- Demodaten: Projekte und Zeiteinträge für beide Mandanten
+- Tests: 17 neue Integrationstests, 3 Vertragstests, 3 Browsertests
+- ADR 0007, docs/Meilenstein_2.md
+
+### Geändert
+- Das Arbeitsverzeichnis ist jetzt `C:\dev\flowera-platform` (Git, GitHub), OneDrive dient nur noch als Sicherung.
+- Branchenvorlagen aktivieren Projekte und Zeiterfassung direkt bei neuen Mandanten.
+- Ein Kontakt, der Kunde eines Projekts ist, kann nicht gelöscht werden (409 `CONTACT_IN_USE`).
+
+### Behoben
+- Lokale Datenbank: `start()` hing mit `logging_collector`. Eine hängende eigene Instanz wird jetzt über `pg_ctl` beendet.
+- E2E-Tests stoppen die selbst gestartete Datenbank im `globalTeardown`. Playwright beendet nur den Webserver-Prozess.
+
 ## 0.1.0 · Meilenstein 1 Foundation (2026-12-05)
 
 ### Hinzugefügt

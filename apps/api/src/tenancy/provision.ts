@@ -2,16 +2,19 @@ import type { TemplateKey } from '@flowera/contracts';
 import { ALL_PERMISSIONS, registry } from '@flowera/module-registry';
 import type { Tx } from '../db/db.service.js';
 
-/** Systemrollen jedes Mandanten. Sie sind nicht veränderbar. */
+/**
+ * Systemrollen jedes Mandanten. Sie sind nicht veränderbar.
+ * Änderungen hier brauchen eine Datenmigration für bestehende Mandanten (siehe 0003_projects_time).
+ */
 export const SYSTEM_ROLES = [
   { key: 'admin', name: 'Administration', description: 'Voller Zugriff auf alle aktiven Module.', permissions: [ALL_PERMISSIONS] },
   {
     key: 'member',
     name: 'Mitarbeit',
     description: 'Fachdaten erfassen und bearbeiten.',
-    permissions: ['core.members.read', 'contacts.read', 'contacts.write'],
+    permissions: ['contacts.read', 'contacts.write', 'core.members.read', 'projects.read', 'projects.write', 'time.entries.own'],
   },
-  { key: 'viewer', name: 'Lesezugriff', description: 'Fachdaten nur anzeigen.', permissions: ['contacts.read'] },
+  { key: 'viewer', name: 'Lesezugriff', description: 'Fachdaten nur anzeigen.', permissions: ['contacts.read', 'projects.read'] },
 ] as const;
 
 export type SystemRoleKey = (typeof SYSTEM_ROLES)[number]['key'];

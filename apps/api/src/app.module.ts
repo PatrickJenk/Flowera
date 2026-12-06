@@ -13,10 +13,14 @@ import { ContactsController } from './contacts/contacts.controller.js';
 import { ContactsService } from './contacts/contacts.service.js';
 import { PlatformDb, TenantDb } from './db/db.service.js';
 import { HealthController } from './health.controller.js';
+import { ProjectsController } from './projects/projects.controller.js';
+import { ProjectsService } from './projects/projects.service.js';
 import { StudioController } from './studio/studio.controller.js';
 import { StudioService } from './studio/studio.service.js';
 import { TenantController } from './tenant/tenant.controller.js';
 import { TenantService } from './tenant/tenant.service.js';
+import { TimeController } from './time/time.controller.js';
+import { TimeService } from './time/time.service.js';
 
 @Module({})
 export class AppModule {
@@ -34,7 +38,15 @@ export class AppModule {
           },
         ]),
       ],
-      controllers: [HealthController, AuthController, StudioController, TenantController, ContactsController],
+      controllers: [
+        HealthController,
+        AuthController,
+        StudioController,
+        TenantController,
+        ContactsController,
+        ProjectsController,
+        TimeController,
+      ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         PlatformDb,
@@ -45,6 +57,8 @@ export class AppModule {
         StudioService,
         TenantService,
         ContactsService,
+        ProjectsService,
+        TimeService,
         // Reihenfolge: zuerst Rate Limit, danach Zugriffskontrolle.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AccessGuard },

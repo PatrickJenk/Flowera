@@ -15,13 +15,36 @@ Tests verwenden ausschliesslich synthetische Daten.
 | Datei | Tests | Inhalt |
 | --- | --- | --- |
 | `packages/module-registry/src/registry.test.ts` | 14 | Zyklen, unbekannte/geplante Abhängigkeiten, Aktivieren/Deaktivieren, Vorlagen = `docs/Branchenvorlagen.json`, Navigation |
-| `packages/contracts/src/contracts.test.ts` | 3 | Validierung, Normalisierung, Kontrastprüfung der Markenfarbe |
+| `packages/contracts/src/contracts.test.ts` | 6 | Validierung, Normalisierung, Kontrastprüfung der Markenfarbe, Projektlaufzeit, Dauer-Eingabe («1:30», «1,5», «90m»), Zeitgrenzen |
 | `apps/api/test/config.test.ts` | 6 | Fail-closed-Konfiguration (Testmodus nie in Produktion, OIDC/HTTPS Pflicht) |
-| `apps/api/test/rls.test.ts` | 12 | SQL-Ebene: Rollenattribute, RLS auf allen Tabellen, kein Zugriff ohne Kontext, Schreibversuche in fremde Mandanten, Cross-Tenant-Fremdschlüssel, Spalten-Grants, unveränderliches Audit, Kontext-Reset bei gepoolter Verbindung (auch nach Fehler), Kontrollebene ohne Fachdaten |
+| `apps/api/test/rls.test.ts` | 16 | SQL-Ebene: Rollenattribute, RLS auf allen Tabellen, kein Zugriff ohne Kontext, Schreibversuche in fremde Mandanten, Cross-Tenant-Fremdschlüssel, Spalten-Grants, unveränderliches Audit, Kontext-Reset bei gepoolter Verbindung (auch nach Fehler), Kontrollebene ohne Fachdaten; Projekte und Zeiten: Isolation, Cross-Tenant-Kunde/Projekt/Person, Dauer, Vier Augen, Unveränderlichkeit freigegebener Zeiten (auch für Eigentümerrolle), Laufzeit |
+| `apps/api/test/api-projects-time.test.ts` | 13 | Projekt-CRUD mit Kunde, fremder Kunde 422, Nummer eindeutig pro Mandant, Laufzeit, Löschschutz, Abschluss mit offenen Einreichungen, Rollenrechte; Zeit erfassen mit Validierung (Projektstatus, fremdes Projekt, Zukunft, Tageslimit), parallele Buchungen, Einreichen/Zurückweisen/Korrigieren/Freigeben, Selbstfreigabe, fremde Einträge, Dashboard, Modulabhängigkeiten |
 | `apps/api/test/api-isolation.test.ts` | 19 | 401/403, identische Antwort für fremde/unbekannte Mandanten, fremde IDs lesen/ändern/löschen, Cross-Tenant-Referenz, Suche, Studio ohne Kundendaten, Rollen je Mandant, CSRF, Logout-Widerruf, Validierung, Audit, Rate Limit |
 | `apps/api/test/api-admin.test.ts` | 9 | Mandant aus Vorlage inkl. Audit, Modulsperre in API/Navigation mit Datenerhalt, Abhängigkeiten, Mandantensperre, Branding-Kontrast, Rechteausweitung, Systemrollen |
 | `apps/api/test/oidc.test.ts` | 5 | Vollständiger OIDC-Flow gegen lokalen OpenID Provider, keine Selbstregistrierung, unbestätigte E-Mail, ungültiger State, Testmodus deaktiviert |
+| `tests/e2e/projects-time.spec.ts` | 3 | Projekt erfassen mit Validierung, Zeit buchen und einreichen, Freigabe und Zurückweisung durch andere Person, Korrektur, Lesezugriff ohne Zeiterfassung; axe-Prüfung |
 | `tests/e2e/platform.spec.ts` | 8 | Login, Dashboard, Kontakte (Validierung, Erfassen, Suche), fremder Mandant per URL, Lesezugriff, Studio (Mandant erstellen, Modul sperren/aktivieren), Rollen, Benutzer, Audit, mobile Navigation; axe-Prüfung auf allen Hauptseiten |
+
+## Ergebnisse (Meilenstein 2, 2026-12-06, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet, `C:devlowera-platform`)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `pnpm lint` | bestanden (0 Fehler, 0 Warnungen) |
+| `pnpm typecheck` | bestanden |
+| `pnpm test` | 8 Dateien, **85/85 bestanden** |
+| `pnpm build` | bestanden (inkl. Seiten `/projekte`, `/zeiterfassung`) |
+| `pnpm test:e2e` | **11/11 bestanden** (Microsoft Edge), axe ohne WCAG-2.1-AA-Verstösse |
+| `pnpm audit` | keine bekannten Schwachstellen |
+
+Durch Tests gefundene und behobene Fehler:
+- Bestehende Tests deckten erwartete Auswirkungen auf:
+  - Kontakte lassen sich nicht mehr deaktivieren, solange Projekte aktiv sind.
+  - Eine eigene Rolle ohne `projects.read` darf Lesezugriff-Mitglieder nicht mehr verwalten (Schutz gegen Rechteausweitung).
+  - Die Tests wurden angepasst, das Verhalten ist korrekt.
+- Lokale Datenbank:
+  - Eine nach einem E2E-Lauf verwaiste PostgreSQL Instanz blockierte den Port.
+  - Behoben mit `globalTeardown` (pg_ctl) und automatischer Erkennung einer hängenden eigenen Instanz.
+- `logging_collector=on` liess den Start der eingebetteten Datenbank hängen. Die Einstellung wurde entfernt.
 
 ## Ergebnisse (Meilenstein 1, 2026-12-05, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
 

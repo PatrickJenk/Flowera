@@ -9,6 +9,12 @@ export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
 export const formatDate = (iso: string) => date.format(new Date(iso));
 export const formatNumber = (value: number) => number.format(value);
 
+const day = new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+const dayShort = new Intl.DateTimeFormat('de-CH', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
+/** Kalenderdatum (YYYY-MM-DD) ohne Zeitzonenverschiebung, z. B. «Mo., 07.12.2026». */
+export const formatDay = (isoDate: string) => day.format(new Date(`${isoDate}T00:00:00Z`));
+export const formatDayShort = (isoDate: string) => dayShort.format(new Date(`${isoDate}T00:00:00Z`));
+
 export const AUDIT_LABELS: Record<string, string> = {
   'tenant.create': 'Mandant erstellt',
   'tenant.seed': 'Demodaten angelegt',
@@ -23,6 +29,15 @@ export const AUDIT_LABELS: Record<string, string> = {
   'contact.create': 'Kontakt erfasst',
   'contact.update': 'Kontakt geändert',
   'contact.delete': 'Kontakt gelöscht',
+  'project.create': 'Projekt erfasst',
+  'project.update': 'Projekt geändert',
+  'project.delete': 'Projekt gelöscht',
+  'time.create': 'Zeit erfasst',
+  'time.update': 'Zeit geändert',
+  'time.delete': 'Zeit gelöscht',
+  'time.submit': 'Zeit eingereicht',
+  'time.approve': 'Zeit freigegeben',
+  'time.reject': 'Zeit zurückgewiesen',
   'access.denied': 'Zugriff verweigert',
   'auth.login': 'Anmeldung',
 };

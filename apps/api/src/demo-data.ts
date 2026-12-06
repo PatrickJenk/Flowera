@@ -2,6 +2,7 @@
  * Synthetische Demodaten für zwei Mandanten. Alle Personen, Firmen und Adressen
  * sind erfunden und als Demo gekennzeichnet (is_demo, Domain .example).
  */
+import { addDays, toDbDate, todayInZurich } from './common/dates.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { addMember, provisionTenant } from './tenancy/provision.js';
 
@@ -14,6 +15,15 @@ interface DemoTenant {
   admin: Person;
   members: Array<Person & { role: 'member' | 'viewer' }>;
   companies: Array<{ name: string; city: string; postalCode: string; street: string; persons: Array<{ name: string; email: string }> }>;
+  projects: Array<{
+    number: string;
+    name: string;
+    status: 'planned' | 'active' | 'completed';
+    /** Name einer Demo-Firma. */
+    customer: string;
+    /** Eigene Zeit: E-Mail, Tage vor heute, Minuten, Status. */
+    time: Array<{ email: string; daysAgo: number; minutes: number; description: string; status: 'draft' | 'submitted' | 'approved' }>;
+  }>;
 }
 
 const DEMO_TENANTS: DemoTenant[] = [
@@ -47,6 +57,48 @@ const DEMO_TENANTS: DemoTenant[] = [
         persons: [{ name: 'Urs Test', email: 'urs@trafoservice.example' }],
       },
     ],
+    projects: [
+      {
+        number: 'P-2026-001',
+        name: 'Ersatz Trafostation Musterdorf (Demo)',
+        status: 'active',
+        customer: 'Demo Netzbau AG',
+        time: [
+          { email: 'marco.brunner@demo-energie.example', daysAgo: 6, minutes: 480, description: 'Demontage Altanlage', status: 'approved' },
+          {
+            email: 'marco.brunner@demo-energie.example',
+            daysAgo: 2,
+            minutes: 270,
+            description: 'Montage Schaltanlage',
+            status: 'submitted',
+          },
+          { email: 'marco.brunner@demo-energie.example', daysAgo: 1, minutes: 90, description: 'Dokumentation', status: 'draft' },
+          {
+            email: 'nora.berger@beratung.example',
+            daysAgo: 3,
+            minutes: 120,
+            description: 'Abnahmeprotokoll vorbereiten',
+            status: 'submitted',
+          },
+        ],
+      },
+      { number: 'P-2026-002', name: 'Kabelersatz Beispielweg (Demo)', status: 'planned', customer: 'Demo Netzbau AG', time: [] },
+      {
+        number: 'P-2025-014',
+        name: 'Revision Transformator T2 (Demo)',
+        status: 'completed',
+        customer: 'Demo Trafoservice GmbH',
+        time: [
+          {
+            email: 'marco.brunner@demo-energie.example',
+            daysAgo: 40,
+            minutes: 360,
+            description: 'Ölprobe und Revision',
+            status: 'approved',
+          },
+        ],
+      },
+    ],
   },
   {
     name: 'Demo Ingenieure GmbH',
@@ -68,6 +120,24 @@ const DEMO_TENANTS: DemoTenant[] = [
       },
       { name: 'Demo Architektur GmbH', city: 'Zug', postalCode: '6300', street: 'Skizzenplatz 3', persons: [] },
     ],
+    projects: [
+      {
+        number: '24-117',
+        name: 'Tragwerk Wohnüberbauung Seeblick (Demo)',
+        status: 'active',
+        customer: 'Demo Bauherrschaft AG',
+        time: [
+          {
+            email: 'sara.huber@demo-ingenieure.example',
+            daysAgo: 4,
+            minutes: 420,
+            description: 'Statische Berechnung Decke 2.OG',
+            status: 'submitted',
+          },
+          { email: 'sara.huber@demo-ingenieure.example', daysAgo: 1, minutes: 180, description: 'Bewehrungsplan', status: 'draft' },
+        ],
+      },
+    ],
   },
 ];
 
@@ -85,6 +155,7 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
     await prisma.$transaction(async (tx) => {
       const { tenant, roles } = await provisionTenant(tx, { ...demo, isDemo: true });
       for (const member of demo.members) await addMember(tx, tenant.id, member, roles.get(member.role)!, true);
+      const companyIds = new Map<string, string>();
       for (const company of demo.companies) {
         const created = await tx.contact.create({
           data: {
@@ -98,6 +169,7 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
             notes: 'Demodaten',
           },
         });
+        companyIds.set(company.name, created.id);
         for (const person of company.persons) {
           await tx.contact.create({
             data: {
@@ -107,6 +179,38 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
               email: person.email,
               city: company.city,
               companyId: created.id,
+              isDemo: true,
+            },
+          });
+        }
+      }
+      const reviewer = await tx.user.findUniqueOrThrow({ where: { email: demo.admin.email } });
+      const today = todayInZurich();
+      for (const project of demo.projects) {
+        const created = await tx.project.create({
+          data: {
+            tenantId: tenant.id,
+            number: project.number,
+            name: project.name,
+            status: project.status,
+            customerId: companyIds.get(project.customer) ?? null,
+            startDate: toDbDate(addDays(today, -60)),
+            isDemo: true,
+          },
+        });
+        for (const entry of project.time) {
+          const user = await tx.user.findUniqueOrThrow({ where: { email: entry.email } });
+          // Freigegebene Einträge werden direkt mit Prüfer angelegt (Trigger verbietet spätere Änderungen).
+          await tx.timeEntry.create({
+            data: {
+              tenantId: tenant.id,
+              projectId: created.id,
+              userId: user.id,
+              date: toDbDate(addDays(today, -entry.daysAgo)),
+              minutes: entry.minutes,
+              description: entry.description,
+              status: entry.status,
+              ...(entry.status === 'approved' ? { reviewedById: reviewer.id, reviewedAt: new Date() } : {}),
               isDemo: true,
             },
           });

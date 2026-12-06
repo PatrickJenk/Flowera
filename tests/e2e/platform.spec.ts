@@ -86,25 +86,25 @@ test('Studio: Mandant erstellen, Modul sperren und wieder aktivieren', async ({ 
   await expectAccessible(page);
   await shot(page, '07-mandant-detail');
 
-  // Kontakte für Demo Energie deaktivieren
+  // Zeiterfassung für Demo Energie deaktivieren (Kontakte und Projekte haben abhängige Module)
   await page.goto('/studio');
   await page.getByRole('link', { name: 'Demo Energie AG' }).click();
-  const contactsRow = page.getByRole('listitem').filter({ hasText: 'Personen und Unternehmen' });
-  await contactsRow.getByRole('button', { name: 'Deaktivieren' }).click();
+  const timeRow = page.getByRole('listitem').filter({ hasText: 'Arbeitszeit mit Projektbezug' });
+  await timeRow.getByRole('button', { name: 'Deaktivieren' }).click();
   await expect(page.getByText('Die Daten bleiben erhalten')).toBeVisible();
-  await contactsRow.getByRole('group').getByRole('button', { name: 'Deaktivieren' }).click();
-  await expect(page.getByText('Kontakte deaktiviert.')).toBeVisible();
+  await timeRow.getByRole('group').getByRole('button', { name: 'Deaktivieren' }).click();
+  await expect(page.getByText('Zeiterfassung deaktiviert.')).toBeVisible();
 
   const customer = await browser.newPage();
   await loginAs(customer, 'Anna Keller');
-  await expect(customer.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Kontakte' })).toHaveCount(0);
-  await customer.goto('/t/demo-energie/kontakte');
+  await expect(customer.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name: 'Zeiterfassung' })).toHaveCount(0);
+  await customer.goto('/t/demo-energie/zeiterfassung');
   await expect(customer.getByText('Dieses Modul ist für Ihr Unternehmen nicht aktiviert')).toBeVisible();
 
-  await contactsRow.getByRole('button', { name: 'Aktivieren' }).click();
-  await expect(page.getByText('Kontakte aktiviert.')).toBeVisible();
-  await customer.goto('/t/demo-energie/kontakte');
-  await expect(customer.getByRole('link', { name: 'Demo Netzbau AG' })).toBeVisible();
+  await timeRow.getByRole('button', { name: 'Aktivieren' }).click();
+  await expect(page.getByText('Zeiterfassung aktiviert.')).toBeVisible();
+  await customer.goto('/t/demo-energie/zeiterfassung');
+  await expect(customer.getByRole('heading', { name: 'Zeiterfassung' })).toBeVisible();
   await customer.close();
 });
 
@@ -122,8 +122,8 @@ test('Rollenverwaltung und Audit Log im Kundenportal', async ({ page }) => {
   await shot(page, '08-rollen');
 
   await page.getByRole('link', { name: 'Benutzer' }).click();
-  await page.getByLabel('Rolle von Marco Brunner (Demo)').selectOption({ label: 'Disposition' });
-  await expect(page.getByText('Marco Brunner (Demo) wurde aktualisiert.')).toBeVisible();
+  await page.getByLabel('Rolle von Nora Berger (Demo)').selectOption({ label: 'Disposition' });
+  await expect(page.getByText('Nora Berger (Demo) wurde aktualisiert.')).toBeVisible();
   await expectAccessible(page);
   await shot(page, '09-benutzer');
 

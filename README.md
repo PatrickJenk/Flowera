@@ -2,7 +2,7 @@
 
 Modulare, mandantenfähige ERP Plattform für Schweizer KMU. *Software that grows with you.*
 
-Stand: **Meilenstein 1 (Phase 1 Foundation)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
+Stand: **Meilenstein 2 (Projekte und Zeiterfassung)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
 
 ## Schnellstart (Windows)
 

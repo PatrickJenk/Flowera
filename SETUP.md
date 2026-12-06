@@ -29,11 +29,11 @@ Ablauf (`scripts/dev.mjs`):
 
 Beenden mit `Ctrl+C`; dabei wird auch die Datenbank gestoppt.
 
-## Wichtiger Hinweis: OneDrive
+## Hinweis: Projektordner ausserhalb von OneDrive
 
-Der Projektordner liegt in OneDrive. Während der Entwicklung sind deshalb Dateisperren aufgetreten (`EBUSY` in `node_modules`, wenn OneDrive gerade synchronisiert). Ausserdem werden `node_modules`, der Paket-Cache und die Datenbankdateien in `.tools/pgdata` mit synchronisiert. Das bedeutet Zehntausende Dateien und ein Risiko für die Datenbankkonsistenz.
+Ursprünglich lag der Projektordner in OneDrive. Dabei traten Dateisperren auf (`EBUSY` in `node_modules` während der Synchronisation), und Zehntausende Dateien sowie die Datenbankdateien in `.tools/pgdata` wurden mit synchronisiert.
 
-**Empfehlung:** Den Projektordner ausserhalb von OneDrive ablegen (z. B. `C:\dev\flowera-platform`) und Git für die Versionierung verwenden. Alternativ kann `DB_DATA_DIR` in `.env` auf einen Ordner ausserhalb von OneDrive zeigen.
+**Umgesetzt:** Die Arbeitskopie liegt seit Meilenstein 2 unter `C:\dev\flowera-platform` und wird mit Git versioniert (GitHub). Eine Kopie in OneDrive dient nur noch als Sicherung.
 
 ## Konfiguration (.env)
 

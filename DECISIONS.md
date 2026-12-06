@@ -9,12 +9,12 @@
 | [0004](docs/adr/0004-rollen-und-berechtigungen.md) | Rollen und Berechtigungen | angenommen |
 | [0005](docs/adr/0005-authentifizierung.md) | Authentifizierung über OIDC und lokaler Testmodus | angenommen |
 | [0006](docs/adr/0006-api-vertraege-und-validierung.md) | Gemeinsame API-Verträge mit Zod | angenommen |
+| [0007](docs/adr/0007-modulausbau-und-zeitfreigabe.md) | Ausbau von Modulen und Freigabe von Zeiteinträgen | angenommen |
 
 ## Offene Entscheidungen
 
 | Thema | Benötigt bis |
 | --- | --- |
-| OIDC-Provider für Pilotkunden (z. B. Entra ID, Keycloak, Zitadel) | vor Pilot |
+| OIDC-Provider: **Microsoft Entra ID** (entschieden 2026-12-06), Mandanten-Konfiguration und MFA-Prüfung offen | vor Pilot |
 | Hosting-Standort Schweiz, RPO/RTO | vor Pilot |
-| Projekt aus OneDrive in Git-Repository überführen | sofort empfohlen |
 | PostGIS für Anlagen/GIS (Phase 4) | vor F10 |

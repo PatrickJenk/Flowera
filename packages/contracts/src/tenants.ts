@@ -108,6 +108,12 @@ export interface DashboardData {
   tenantName: string;
   memberCount: number | null;
   contactCount: number | null;
+  /** Geplante und aktive Projekte. */
+  openProjectCount: number | null;
+  /** Eigene Zeit in den letzten 7 Tagen (inkl. heute). */
+  myRecentMinutes: number | null;
+  /** Eingereichte Zeiteinträge anderer Mitglieder, die auf Freigabe warten. */
+  pendingApprovalCount: number | null;
   enabledModules: Array<{ key: string; name: string }>;
   recentActivity: AuditEvent[] | null;
 }

@@ -49,4 +49,22 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 | POST, PATCH | `/t/{slug}/contacts[/{id}]` | `contacts.write` + Modul aktiv |
 | DELETE | `/t/{slug}/contacts/{id}` | `contacts.delete` + Modul aktiv |
 
+| GET | `/t/{slug}/projects[/{id}]` | `projects.read` + Modul aktiv |
+| POST, PATCH | `/t/{slug}/projects[/{id}]` | `projects.write` + Modul aktiv |
+| DELETE | `/t/{slug}/projects/{id}` | `projects.delete` + Modul aktiv |
+| GET | `/t/{slug}/time-entries[/{id}]` | `time.entries.own` (eigene); `scope=all` zusätzlich `time.entries.read` oder `time.entries.approve` |
+| POST, PATCH, DELETE | `/t/{slug}/time-entries[/{id}]` | `time.entries.own`, nur eigene Entwürfe oder zurückgewiesene Einträge |
+| POST | `/t/{slug}/time-entries/{id}/submit` | `time.entries.own`, nur eigene |
+| POST | `/t/{slug}/time-entries/{id}/approve`, `/reject` | `time.entries.approve`, nie eigene (403 `SELF_REVIEW`) |
+
 Kontakte: Query `q` (Name, E-Mail, Ort), `type` (`person`, `company`), `sort` (`name`, `-name`, `createdAt`, `-createdAt`).
+
+Projekte:
+- Query: `q` (Nummer, Name, Kunde), `status`, `customerId`, `sort` (`number`, `name`, `createdAt`, jeweils mit `-` absteigend).
+- Fehlercodes: `PROJECT_NUMBER_TAKEN` (409), `PROJECT_IN_USE` (409, Zeit erfasst), `PROJECT_OPEN_TIME` (409, Abschluss mit offenen Einreichungen).
+
+Zeiteinträge:
+- Query: `scope` (`mine`, `all`), `status`, `projectId`, `from`, `to` (YYYY-MM-DD).
+- Die Antwort enthält `totalMinutes` über alle Treffer.
+- Dauer in Minuten (1 bis 1440).
+- Fehlercodes: `TIME_ENTRY_LOCKED` (409), `TIME_ENTRY_NOT_SUBMITTED` (409), 422 mit Feldfehlern für Projekt, Datum und Tageslimit.

@@ -41,7 +41,9 @@ export function ownerClient(): PrismaClient {
 export async function resetDatabase(): Promise<void> {
   const prisma = ownerClient();
   try {
-    await prisma.$executeRawUnsafe('TRUNCATE audit_events, contacts, memberships, tenant_modules, roles, sessions, tenants, users CASCADE');
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE audit_events, time_entries, projects, contacts, memberships, tenant_modules, roles, sessions, tenants, users CASCADE',
+    );
     await seedDemoData(prisma);
   } finally {
     await prisma.$disconnect();

@@ -1,7 +1,8 @@
 // Gemeinsame Hilfsfunktionen für lokale Entwicklungsskripte (nicht für Produktion).
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,14 +55,20 @@ export function portOpen(port, host = '127.0.0.1') {
 export async function ensureDatabase(env) {
   const port = Number(env.DB_PORT);
   if (await portOpen(port, env.DB_HOST)) {
-    await assertDatabaseResponds(env);
-    return null;
+    try {
+      await assertDatabaseResponds(env);
+      return null;
+    } catch (err) {
+      // Eine hängende eigene Instanz (z. B. nach abgebrochenem Testlauf) wird beendet.
+      if (env.DB_MODE !== 'embedded' || !stopDatabase(env)) throw err;
+      console.log('[db] Hängende lokale Instanz beendet, starte neu');
+    }
   }
   if (env.DB_MODE !== 'embedded') {
     throw new Error(`Keine Datenbank auf ${env.DB_HOST}:${port} erreichbar. Mit Docker: docker compose up -d db`);
   }
   const { default: EmbeddedPostgres } = await import('embedded-postgres');
-  const databaseDir = env.DB_DATA_DIR || path.join(root, '.tools', 'pgdata');
+  const databaseDir = dataDir(env);
   const pg = new EmbeddedPostgres({
     databaseDir,
     user: 'postgres',
@@ -81,6 +88,37 @@ export async function ensureDatabase(env) {
   await pg.start();
   console.log(`[db] PostgreSQL läuft auf ${env.DB_HOST}:${port}`);
   return pg;
+}
+
+function dataDir(env) {
+  return env.DB_DATA_DIR || path.join(root, '.tools', 'pgdata');
+}
+
+/**
+ * Beendet die eingebettete Instanz dieses Projekts über pg_ctl (identifiziert über
+ * postmaster.pid im Datenverzeichnis; andere PostgreSQL Instanzen bleiben unberührt).
+ * Liefert true, wenn eine Instanz beendet wurde.
+ */
+export function stopDatabase(env) {
+  const dir = dataDir(env);
+  if (!existsSync(path.join(dir, 'postmaster.pid'))) return false;
+  const platform = process.platform === 'win32' ? 'windows' : process.platform;
+  const requireFromPg = createRequire(createRequire(import.meta.url).resolve('embedded-postgres'));
+  // Paketwurzel über den Einstiegspunkt finden (package.json ist nicht exportiert).
+  let pkgDir = path.dirname(requireFromPg.resolve(`@embedded-postgres/${platform}-${process.arch}`));
+  while (!existsSync(path.join(pkgDir, 'native')) && path.dirname(pkgDir) !== pkgDir) pkgDir = path.dirname(pkgDir);
+  const pgCtl = path.join(pkgDir, 'native', 'bin', process.platform === 'win32' ? 'pg_ctl.exe' : 'pg_ctl');
+  const ctl = (...args) => {
+    try {
+      execFileSync(pgCtl, [...args, '-D', dir], { stdio: 'ignore' });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  // Exit-Code 3: keine laufende Instanz (z. B. veraltete postmaster.pid)
+  if (!ctl('status')) return false;
+  return ctl('stop', '-m', 'fast', '-w', '-t', '20') || ctl('stop', '-m', 'immediate', '-w', '-t', '20');
 }
 
 /** Prüft eine bereits laufende Instanz, statt bei einem hängenden Prozess endlos zu warten. */

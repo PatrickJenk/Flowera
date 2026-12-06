@@ -1,9 +1,22 @@
-import { Building2, ClipboardList, Contact, LayoutDashboard, Puzzle, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  ClipboardList,
+  Clock,
+  Contact,
+  FolderKanban,
+  LayoutDashboard,
+  Puzzle,
+  ShieldCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 
 /** Zuordnung der Icon-Namen aus den Modul-Manifesten. */
 export const ICONS: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard,
   contact: Contact,
+  projects: FolderKanban,
+  time: Clock,
   users: Users,
   roles: ShieldCheck,
   audit: ClipboardList,

@@ -27,7 +27,7 @@ describe('Flowera Studio', () => {
         admin: { email: 'Chef@Test-Elektro.example', displayName: 'Chef Test' },
       })
       .expect(201);
-    expect(res.body).toMatchObject({ slug: 'test-elektro', enabledModules: ['contacts'], plannedModules: ['projects', 'time'] });
+    expect(res.body).toMatchObject({ slug: 'test-elektro', enabledModules: ['contacts', 'projects', 'time'], plannedModules: [] });
     const detail = await studio.get(`/api/v1/studio/tenants/${res.body.id}`).expect(200);
     expect(detail.body.audit.map((a: { action: string }) => a.action)).toContain('tenant.create');
     expect(detail.body.members).toHaveLength(1);
@@ -62,7 +62,10 @@ describe('Flowera Studio', () => {
     const admin = await login(app, USERS.energyAdmin);
     const before = await admin.get(`${E}/contacts`).expect(200);
 
-    await studio.put(`/api/v1/studio/tenants/${tenantId}/modules/contacts`).set('Origin', ORIGIN).send({ enabled: false }).expect(204);
+    const toggle = (key: string, enabled: boolean) =>
+      studio.put(`/api/v1/studio/tenants/${tenantId}/modules/${key}`).set('Origin', ORIGIN).send({ enabled }).expect(204);
+    // Abhängige Module zuerst (time -> projects -> contacts)
+    for (const key of ['time', 'projects', 'contacts']) await toggle(key, false);
     const blocked = await admin.get(`${E}/contacts`).expect(403);
     expect(blocked.body.code).toBe('MODULE_DISABLED');
     await admin.post(`${E}/contacts`).set('Origin', ORIGIN).send({ type: 'company', name: 'X' }).expect(403);
@@ -74,7 +77,7 @@ describe('Flowera Studio', () => {
     const other = await login(app, USERS.engineeringAdmin);
     await other.get(`${I}/contacts`).expect(200);
 
-    await studio.put(`/api/v1/studio/tenants/${tenantId}/modules/contacts`).set('Origin', ORIGIN).send({ enabled: true }).expect(204);
+    for (const key of ['contacts', 'projects', 'time']) await toggle(key, true);
     const after = await admin.get(`${E}/contacts`).expect(200);
     expect(after.body.total).toBe(before.body.total);
   });
@@ -83,7 +86,7 @@ describe('Flowera Studio', () => {
     const studio = await login(app, USERS.studio);
     const tenantId = await energyId(studio);
     const planned = await studio
-      .put(`/api/v1/studio/tenants/${tenantId}/modules/projects`)
+      .put(`/api/v1/studio/tenants/${tenantId}/modules/assets`)
       .set('Origin', ORIGIN)
       .send({ enabled: true })
       .expect(409);
@@ -152,7 +155,7 @@ describe('Rollenverwaltung im Mandanten', () => {
     const created = await admin
       .post(`${E}/roles`)
       .set('Origin', ORIGIN)
-      .send({ name: 'Personalverantwortung', permissions: ['core.members.read', 'core.members.manage', 'contacts.read'] })
+      .send({ name: 'Personalverantwortung', permissions: ['core.members.read', 'core.members.manage', 'contacts.read', 'projects.read'] })
       .expect(201);
     const members = (await admin.get(`${E}/members`).expect(200)).body as Array<{ id: string; email: string }>;
     const marco = members.find((m) => m.email === USERS.energyMember)!;

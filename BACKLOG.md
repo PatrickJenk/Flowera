@@ -11,12 +11,20 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 | F05 | P0 | Studio | Mandant aus Vorlage erstellen; Audit vorhanden | Umgesetzt | `api-admin.test.ts`, E2E |
 | F06 | P0 | Modulzugriff | Deaktivierte Module API und UI gesperrt; Daten bleiben | Umgesetzt | `api-admin.test.ts`, E2E |
 | F07 | P1 | Kontakte | CRUD mit Mandantentests | Umgesetzt | `api-isolation.test.ts`, E2E |
-| F08 | P1 | Projekte | Kontaktbezug und Status validiert | Offen | |
-| F09 | P1 | Zeiterfassung | Projektbezug, Dauer und Freigabe validiert | Offen | |
+| F08 | P1 | Projekte | Kontaktbezug und Status validiert | Umgesetzt | `api-projects-time.test.ts`, `rls.test.ts`, E2E |
+| F09 | P1 | Zeiterfassung | Projektbezug, Dauer und Freigabe validiert | Umgesetzt | `api-projects-time.test.ts`, `rls.test.ts`, E2E |
 | F10 | P1 | Anlagen | Hierarchie und Standort mit Mandantentests | Offen | |
 | F11 | P1 | Wartung | Auftrag, Fälligkeit, Status und Audit | Offen | |
 | F12 | P0 | Security und Restore | Isolation E2E, Scan und Restore protokolliert | Teilweise | Isolation E2E und `pnpm audit` erledigt; Restore offen |
 | F13 | P2 | Website | Erst nach Pilotfreigabe | Offen | |
+
+## Weitere Punkte aus Meilenstein 2
+
+- Storno oder Korrekturbuchung für freigegebene Zeiteinträge
+- Automatische Projektnummern pro Mandant (Nummernkreis)
+- Export der Zeiten (CSV) und Auswertung pro Projekt und Person
+- Sammel-Einreichen und Sammel-Freigabe
+- Web: `can()` berücksichtigt den Modulstatus noch nicht (API sperrt korrekt; einzelne Schaltflächen erscheinen bei deaktiviertem Modul)
 
 ## Weitere Punkte aus Meilenstein 1
 

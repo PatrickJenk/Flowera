@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-05, Meilenstein 1 (Phase 1 Foundation, inkl. Teile von Phase 2 und Kontakte aus Phase 3)
+Stand: 2026-12-06, Meilenstein 2 (Projekte und Zeiterfassung). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
 
 ## Umgesetzt und getestet
 
@@ -15,12 +15,15 @@ Stand: 2026-12-05, Meilenstein 1 (Phase 1 Foundation, inkl. Teile von Phase 2 un
 | Flowera Studio: Mandanten erstellen/ändern/sperren, Module, Branding, Benutzer | fertig (MVP) |
 | Kundenportal: Dashboard, dynamische Navigation, Benutzer, Rollen, Audit | fertig (MVP) |
 | Modul Kontakte (CRUD, Suche, Firmenzuordnung) | fertig |
+| Modul Projekte (Kunde, Status, Laufzeit, Löschschutz) | fertig |
+| Modul Zeiterfassung (Wochenansicht, Einreichen, Vier Augen Freigabe, Tageslimit) | fertig (MVP) |
 | Audit Log (Plattform und Mandant) | fertig |
 | Design System (Tokens, Komponenten, Logos, responsiv, WCAG AA geprüft) | Grundlage fertig |
 
 ## Nicht umgesetzt (bewusst)
 
-- Projekte, Zeiterfassung, Anlagen, Instandhaltung: nur als «geplant» registriert
+- Anlagen, Instandhaltung: nur als «geplant» registriert
+- Storno freigegebener Zeiten, Zeit-Export, Nummernkreise
 - Versionierung und Veröffentlichung von Kundenkonfigurationen, Vorschau, Rollback
 - Custom Fields, Form-, Workflow-, Dashboard-Builder
 - Globale Suche, Dark Mode (nur vorbereitet), Übersetzungen ausser de-CH
@@ -29,10 +32,10 @@ Stand: 2026-12-05, Meilenstein 1 (Phase 1 Foundation, inkl. Teile von Phase 2 un
 
 ## Bekannte Risiken
 
-1. **OneDrive**: Dateisperren (`EBUSY`) und Synchronisation von `node_modules` und Datenbankdateien. Projekt sollte verschoben werden
-2. **Kein Git-Repository**: Der Ordner ist noch nicht versioniert. Lockfile `pnpm-lock.yaml` liegt vor
-3. **OIDC nur gegen Test-Provider geprüft**: Die Anbindung an Entra ID o. ä. steht noch aus
-4. **Docker Compose und CI** sind vorbereitet, aber nicht ausgeführt
+1. **OIDC nur gegen Test-Provider geprüft**: Entra ID ist als Provider entschieden, die Anbindung steht noch aus
+2. **Bestehende Mandanten**: Projekte und Zeiterfassung müssen in Studio aktiviert werden (ADR 0007). Die Demomandanten erhalten sie über `flowera db:reset --ja`
+3. **CI** ist eingerichtet, läuft aber erst nach einem Push auf GitHub. Das Ergebnis des ersten Laufs ist noch nicht geprüft
+4. **Docker Compose** ist vorbereitet, aber nicht ausgeführt
 5. **ESLint 9** ist als «deprecated» markiert, aber nötig für die Next.js-Plugins. Upgrade, sobald die Plugins ESLint 10 unterstützen
 
 Details: [TESTING.md](TESTING.md), [SECURITY.md](SECURITY.md)

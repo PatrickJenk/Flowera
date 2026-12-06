@@ -13,6 +13,11 @@ let ids: {
   engineeringCompany: string;
   energyPerson: string;
   engineeringRole: string;
+  energyProject: string;
+  engineeringProject: string;
+  energyMember: string;
+  energyAdmin: string;
+  engineeringMember: string;
 };
 const appPool = new pg.Pool({ connectionString: urls.app, max: 1 });
 const platformPool = new pg.Pool({ connectionString: urls.platform, max: 1 });
@@ -52,6 +57,11 @@ beforeAll(async () => {
     engineeringCompany: (await find(engineering.id, 'company')).id,
     energyPerson: (await find(energy.id, 'person')).id,
     engineeringRole: (await prisma.role.findFirstOrThrow({ where: { tenantId: engineering.id, key: 'admin' } })).id,
+    energyProject: (await prisma.project.findFirstOrThrow({ where: { tenantId: energy.id, status: 'active' } })).id,
+    engineeringProject: (await prisma.project.findFirstOrThrow({ where: { tenantId: engineering.id } })).id,
+    energyMember: (await prisma.user.findUniqueOrThrow({ where: { email: 'marco.brunner@demo-energie.example' } })).id,
+    energyAdmin: (await prisma.user.findUniqueOrThrow({ where: { email: 'anna.keller@demo-energie.example' } })).id,
+    engineeringMember: (await prisma.user.findUniqueOrThrow({ where: { email: 'sara.huber@demo-ingenieure.example' } })).id,
   };
   await prisma.$disconnect();
 });
@@ -156,9 +166,78 @@ describe('Datenebene (flowera_app)', () => {
   });
 });
 
+describe('Projekte und Zeiterfassung (flowera_app)', () => {
+  const insertEntry = (c: pg.PoolClient, tenantId: string, projectId: string, userId: string, minutes = 60) =>
+    c.query(
+      "INSERT INTO time_entries (id, tenant_id, project_id, user_id, date, minutes, description, updated_at) VALUES (gen_random_uuid(), $1, $2, $3, current_date, $4, 'Test', now()) RETURNING id",
+      [tenantId, projectId, userId, minutes],
+    );
+
+  it('sieht nur Projekte und Zeiten des eigenen Mandanten', async () => {
+    for (const table of ['projects', 'time_entries']) {
+      const { rows } = await asTenant(ids.energy, (c) => c.query(`SELECT DISTINCT tenant_id FROM ${table}`));
+      expect(rows.map((r) => r.tenant_id)).toEqual([ids.energy]);
+      expect((await appPool.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n).toBe(0);
+    }
+  });
+
+  it('verhindert Kunden, Projekte und Personen aus fremden Mandanten', async () => {
+    const customer = asTenant(ids.energy, (c) =>
+      c.query('UPDATE projects SET customer_id = $1 WHERE id = $2', [ids.engineeringCompany, ids.energyProject]),
+    );
+    expect(await pgCode(customer)).toBe('23503');
+    const project = asTenant(ids.energy, (c) => insertEntry(c, ids.energy, ids.engineeringProject, ids.energyMember));
+    expect(await pgCode(project)).toBe('23503');
+    // Person ohne Mitgliedschaft im Mandanten
+    const person = asTenant(ids.energy, (c) => insertEntry(c, ids.energy, ids.energyProject, ids.engineeringMember));
+    expect(await pgCode(person)).toBe('23503');
+    const foreignTenant = asTenant(ids.energy, (c) => insertEntry(c, ids.engineering, ids.engineeringProject, ids.engineeringMember));
+    expect(await pgCode(foreignTenant)).toBe('42501');
+  });
+
+  it('erzwingt Dauer, Vier Augen Prinzip und Unveränderlichkeit freigegebener Zeiten', async () => {
+    expect(await pgCode(asTenant(ids.energy, (c) => insertEntry(c, ids.energy, ids.energyProject, ids.energyMember, 0)))).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertEntry(c, ids.energy, ids.energyProject, ids.energyMember, 1441)))).toBe('23514');
+    const selfReview = asTenant(ids.energy, async (c) => {
+      const { rows } = await insertEntry(c, ids.energy, ids.energyProject, ids.energyMember);
+      await c.query("UPDATE time_entries SET status = 'approved', reviewed_by_id = user_id, reviewed_at = now() WHERE id = $1", [
+        rows[0].id,
+      ]);
+    });
+    expect(await pgCode(selfReview)).toBe('23514');
+    const unreviewed = asTenant(ids.energy, (c) =>
+      c.query("UPDATE time_entries SET status = 'approved' WHERE user_id = $1 AND status = 'submitted'", [ids.energyMember]),
+    );
+    expect(await pgCode(unreviewed)).toBe('23514');
+    const approved = await asTenant(ids.energy, (c) => c.query("SELECT id FROM time_entries WHERE status = 'approved' LIMIT 1"));
+    const id = approved.rows[0].id as string;
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('UPDATE time_entries SET minutes = 1 WHERE id = $1', [id])))).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('DELETE FROM time_entries WHERE id = $1', [id])))).toBe('23514');
+    // Auch die Eigentümerrolle kann freigegebene Zeiten nicht ändern.
+    const prisma = ownerClient();
+    try {
+      await expect(prisma.timeEntry.update({ where: { id }, data: { minutes: 1 } })).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  it('prüft Projektlaufzeit und Nummernformat', async () => {
+    const dates = asTenant(ids.energy, (c) =>
+      c.query("UPDATE projects SET start_date = '2026-02-01', end_date = '2026-01-01' WHERE id = $1", [ids.energyProject]),
+    );
+    expect(await pgCode(dates)).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query("UPDATE projects SET number = ' x' WHERE id = $1", [ids.energyProject])))).toBe(
+      '23514',
+    );
+  });
+});
+
 describe('Kontrollebene (flowera_platform)', () => {
   it('hat keinen Zugriff auf Fachdaten', async () => {
-    expect(await pgCode(platformPool.query('SELECT * FROM contacts'))).toBe('42501');
+    for (const table of ['contacts', 'projects', 'time_entries']) {
+      expect(await pgCode(platformPool.query(`SELECT * FROM ${table}`))).toBe('42501');
+    }
   });
   it('sieht keine mandanteninternen Audit Einträge', async () => {
     const prisma = ownerClient();

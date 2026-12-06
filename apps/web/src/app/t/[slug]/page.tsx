@@ -1,7 +1,8 @@
-import type { DashboardData } from '@flowera/contracts';
+import { type DashboardData, formatMinutes } from '@flowera/contracts';
 import { Badge, Card, EmptyState, PageHeader, Stat } from '@flowera/ui';
-import { Activity, Contact, Puzzle, Users } from 'lucide-react';
+import { Activity, CheckCircle2, Clock, Contact, FolderKanban, Puzzle, Users } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ErrorPage } from '@/components/error-page';
 import { AUDIT_LABELS, formatDateTime, formatNumber } from '@/lib/format';
 import { apiGet } from '@/lib/server-api';
@@ -19,10 +20,34 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
   return (
     <>
       <PageHeader eyebrow={d.tenantName} title={`Guten Tag, ${firstName}`} description="Überblick über Ihr Unternehmen." />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Stat label="Aktive Module" value={formatNumber(d.enabledModules.length)} icon={<Puzzle className="size-4" />} />
         {d.contactCount !== null && <Stat label="Kontakte" value={formatNumber(d.contactCount)} icon={<Contact className="size-4" />} />}
         {d.memberCount !== null && <Stat label="Aktive Benutzer" value={formatNumber(d.memberCount)} icon={<Users className="size-4" />} />}
+        {d.openProjectCount !== null && (
+          <Stat
+            label="Offene Projekte"
+            value={formatNumber(d.openProjectCount)}
+            hint="Geplant oder aktiv"
+            icon={<FolderKanban className="size-4" />}
+          />
+        )}
+        {d.myRecentMinutes !== null && (
+          <Stat label="Meine Zeit, 7 Tage" value={formatMinutes(d.myRecentMinutes)} hint="Stunden" icon={<Clock className="size-4" />} />
+        )}
+        {d.pendingApprovalCount !== null && (
+          <Link
+            href={`/t/${slug}/zeiterfassung?ansicht=freigaben`}
+            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <Stat
+              label="Offene Freigaben"
+              value={formatNumber(d.pendingApprovalCount)}
+              hint="Zeiten prüfen"
+              icon={<CheckCircle2 className="size-4" />}
+            />
+          </Link>
+        )}
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card title="Module" className="lg:col-span-1">

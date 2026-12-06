@@ -12,6 +12,7 @@ import type {
 import { ALL_PERMISSIONS, expandPermissions, hasPermission, registry } from '@flowera/module-registry';
 import type { z } from 'zod';
 import { AuditService } from '../common/audit.service.js';
+import { addDays, toDbDate, todayInZurich } from '../common/dates.js';
 import { conflict, forbidden, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext, TenantContext } from '../common/request-context.js';
 import { TenantDb, type Tx } from '../db/db.service.js';
@@ -41,12 +42,23 @@ export class TenantService {
 
   async dashboard(ctx: FloweraRequestContext): Promise<DashboardData> {
     const t = tenantOf(ctx);
-    const can = (permission: string) =>
-      t.enabledModules.includes(registry.moduleOfPermission(permission) ?? '') && hasPermission(t.permissions, permission);
+    const can = (permission: string) => tenantCan(t, permission);
     return this.db.run(t.id, async (tx) => ({
       tenantName: t.name,
       memberCount: can('core.members.read') ? await tx.membership.count({ where: { status: 'active' } }) : null,
       contactCount: can('contacts.read') ? await tx.contact.count() : null,
+      openProjectCount: can('projects.read') ? await tx.project.count({ where: { status: { in: ['planned', 'active'] } } }) : null,
+      myRecentMinutes: can('time.entries.own')
+        ? ((
+            await tx.timeEntry.aggregate({
+              where: { userId: ctx.user!.id, date: { gte: toDbDate(addDays(todayInZurich(), -6)) } },
+              _sum: { minutes: true },
+            })
+          )._sum.minutes ?? 0)
+        : null,
+      pendingApprovalCount: can('time.entries.approve')
+        ? await tx.timeEntry.count({ where: { status: 'submitted', userId: { not: ctx.user!.id } } })
+        : null,
       enabledModules: t.enabledModules
         .map((key) => registry.get(key)!)
         .filter((m) => !m.alwaysEnabled)
@@ -221,6 +233,11 @@ export class TenantService {
 export function tenantOf(ctx: FloweraRequestContext): TenantContext {
   if (!ctx.tenant) throw new Error('Mandantenkontext fehlt');
   return ctx.tenant;
+}
+
+/** Recht vorhanden und zugehöriges Modul aktiv (für optionale Zusatzdaten). */
+export function tenantCan(t: TenantContext, permission: string): boolean {
+  return t.enabledModules.includes(registry.moduleOfPermission(permission) ?? '') && hasPermission(t.permissions, permission);
 }
 
 /** Serialisiert konkurrierende Änderungen an Mitgliedschaften eines Mandanten. */
