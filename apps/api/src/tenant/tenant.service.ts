@@ -42,7 +42,9 @@ export class TenantService {
       },
       user: { id: ctx.user!.id, displayName: ctx.user!.displayName, email: ctx.user!.email },
       role: { id: t.roleId, name: t.roleName },
-      permissions: t.permissions,
+      // Nur wirksame Berechtigungen: Rechte deaktivierter Module blendet das Kundenportal aus.
+      permissions: t.permissions.filter((p) => tenantCan(t, p)),
+      enabledModules: [...t.enabledModules],
       navigation: registry.navigation(t.enabledModules, t.permissions),
     };
   }

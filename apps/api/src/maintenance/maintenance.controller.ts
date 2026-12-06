@@ -1,12 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   createMaintenanceOrderSchema,
+  maintenanceExportQuerySchema,
   maintenanceQuerySchema,
   maintenanceStatusChangeSchema,
   updateMaintenanceOrderSchema,
 } from '@flowera/contracts';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { sendCsv } from '../common/csv.js';
 import type { z } from 'zod';
 import { TenantAccess } from '../access/access.decorators.js';
 import { UuidPipe, ZodBody, ZodPipe, ZodQuery } from '../common/zod.js';
@@ -22,6 +24,19 @@ export class MaintenanceController {
   @ZodQuery(maintenanceQuerySchema)
   list(@Req() req: Request, @Query(new ZodPipe(maintenanceQuerySchema)) query: z.output<typeof maintenanceQuerySchema>) {
     return this.orders.list(req.flowera, query);
+  }
+
+  /** Vor `:id` deklariert, damit «export» nicht als ID gilt. */
+  @TenantAccess('maintenance.read')
+  @Get('export')
+  @ZodQuery(maintenanceExportQuerySchema)
+  async exportCsv(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Query(new ZodPipe(maintenanceExportQuerySchema)) query: z.output<typeof maintenanceExportQuerySchema>,
+  ) {
+    const { filename, csv } = await this.orders.exportCsv(req.flowera, query);
+    return sendCsv(res, filename, csv);
   }
 
   @TenantAccess('maintenance.read')

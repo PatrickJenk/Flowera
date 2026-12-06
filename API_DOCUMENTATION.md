@@ -61,6 +61,7 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 | POST, PATCH | `/t/{slug}/projects[/{id}]` | `projects.write` + Modul aktiv |
 | DELETE | `/t/{slug}/projects/{id}` | `projects.delete` + Modul aktiv |
 | GET | `/t/{slug}/time-entries[/{id}]` | `time.entries.own` (eigene); `scope=all` zusätzlich `time.entries.read` oder `time.entries.approve` |
+| GET | `/t/{slug}/time-entries/export?from&to[&scope&status&projectId]` | `time.entries.own`; CSV, höchstens 366 Tage, `scope=all` mit `time.entries.read` oder `time.entries.approve`, Audit `time.export` |
 | POST, PATCH, DELETE | `/t/{slug}/time-entries[/{id}]` | `time.entries.own`, nur eigene Entwürfe oder zurückgewiesene Einträge |
 | POST | `/t/{slug}/time-entries/{id}/submit` | `time.entries.own`, nur eigene |
 | POST | `/t/{slug}/time-entries/{id}/approve`, `/reject` | `time.entries.approve`, nie eigene (403 `SELF_REVIEW`) |
@@ -70,6 +71,7 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 | POST, PATCH | `/t/{slug}/assets[/{id}]` | `assets.write`; 409 `ASSET_NUMBER_TAKEN`, 422 bei fremder oder unbekannter übergeordneter Anlage, Zyklus oder mehr als 8 Ebenen |
 | DELETE | `/t/{slug}/assets/{id}` | `assets.delete`; 409 `ASSET_HAS_CHILDREN` oder `ASSET_HAS_ORDERS` |
 | GET | `/t/{slug}/maintenance-orders` | `maintenance.read` + Modul aktiv; Filter `q` (auch Nummer «IH-12»), `status` (einzeln, `active`, `done`), `assetId`, `assignee=me`, `overdue=true`, `sort`, Seiten |
+| GET | `/t/{slug}/maintenance-orders/export` | `maintenance.read`; CSV, Filter wie Liste, höchstens 10 000 Zeilen, Audit `maintenance.export` |
 | GET | `/t/{slug}/maintenance-orders/{id}` | `maintenance.read` |
 | POST | `/t/{slug}/maintenance-orders` | `maintenance.write`; Status `open` oder `planned`; 422 bei fremder Anlage oder Person |
 | PATCH | `/t/{slug}/maintenance-orders/{id}` | `maintenance.write`; ohne Status; 409 `MAINTENANCE_FINAL` bei erledigten Aufträgen |

@@ -1,8 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   MAINTENANCE_FINAL_STATUS,
+  MAINTENANCE_PRIORITY_LABELS,
+  MAINTENANCE_TYPE_LABELS,
   MAINTENANCE_STATUS_LABELS,
   MAINTENANCE_TRANSITIONS,
+  type MaintenanceExportQuery,
   type MaintenanceOrder,
   type MaintenanceQuery,
   type MaintenanceStatus,
@@ -14,6 +17,7 @@ import {
 } from '@flowera/contracts';
 import type { z } from 'zod';
 import { AuditService } from '../common/audit.service.js';
+import { CSV_MAX_ROWS, csvDate, csvDateTime, toCsv } from '../common/csv.js';
 import { fromDbDate, toDbDate, todayInZurich } from '../common/dates.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
@@ -80,37 +84,7 @@ export class MaintenanceService {
 
   async list(ctx: FloweraRequestContext, query: MaintenanceQuery): Promise<Paginated<MaintenanceOrder>> {
     const today = todayInZurich();
-    const status: Prisma.MaintenanceOrderWhereInput['status'] =
-      query.status === 'active'
-        ? { in: ACTIVE_MAINTENANCE_STATUS }
-        : query.status === 'done'
-          ? { in: [...MAINTENANCE_FINAL_STATUS] }
-          : query.status;
-    const sequence = query.q ? sequenceFromSearch(query.q) : null;
-    const where: Prisma.MaintenanceOrderWhereInput = {
-      AND: [
-        status ? { status } : {},
-        query.assetId ? { assetId: query.assetId } : {},
-        query.assignee === 'me' ? { assigneeId: ctx.user!.id } : {},
-        query.overdue === true ? { status: { in: ACTIVE_MAINTENANCE_STATUS }, dueDate: { lt: toDbDate(today) } } : {},
-        query.q
-          ? {
-              OR: [
-                { title: { contains: query.q, mode: 'insensitive' } },
-                { asset: { number: { contains: query.q, mode: 'insensitive' } } },
-                { asset: { name: { contains: query.q, mode: 'insensitive' } } },
-                ...(sequence !== null ? [{ sequence }] : []),
-              ],
-            }
-          : {},
-      ],
-    };
-    const orderBy: Prisma.MaintenanceOrderOrderByWithRelationInput[] =
-      query.sort === 'priority'
-        ? [{ priority: 'desc' }, { dueDate: 'asc' }]
-        : query.sort.endsWith('number')
-          ? [{ sequence: query.sort.startsWith('-') ? 'desc' : 'asc' }]
-          : [{ dueDate: query.sort.startsWith('-') ? 'desc' : 'asc' }, { sequence: 'asc' }];
+    const { where, orderBy } = buildQuery(ctx, query, today);
     return this.db.run(tenantOf(ctx).id, async (tx) => {
       const [total, rows] = await Promise.all([
         tx.maintenanceOrder.count({ where }),
@@ -123,6 +97,57 @@ export class MaintenanceService {
         }),
       ]);
       return { total, page: query.page, pageSize: query.pageSize, items: rows.map((r) => toDto(r, today)) };
+    });
+  }
+
+  /** CSV-Export mit den Filtern der Liste (Excel, de-CH); wird protokolliert. */
+  async exportCsv(ctx: FloweraRequestContext, query: MaintenanceExportQuery): Promise<{ filename: string; csv: string }> {
+    const today = todayInZurich();
+    const { where, orderBy } = buildQuery(ctx, query, today);
+    return this.db.run(tenantOf(ctx).id, async (tx) => {
+      const count = await tx.maintenanceOrder.count({ where });
+      if (count > CSV_MAX_ROWS) throw unprocessable(`Zu viele Aufträge (${count}). Bitte Filter verwenden.`);
+      const rows = (await tx.maintenanceOrder.findMany({ where, include, orderBy: [...orderBy, { id: 'asc' }] })).map((r) =>
+        toDto(r, today),
+      );
+      await this.audit.tenant(tx, ctx, {
+        action: 'maintenance.export',
+        objectType: 'maintenance_order',
+        metadata: { status: query.status ?? null, overdue: query.overdue ?? null, rows: rows.length },
+      });
+      const csv = toCsv(
+        [
+          'Nummer',
+          'Titel',
+          'Art',
+          'Priorität',
+          'Status',
+          'Fällig am',
+          'Überfällig',
+          'Anlagennummer',
+          'Anlage',
+          'Zuständig',
+          'Abgeschlossen am',
+          'Abgeschlossen von',
+          'Ergebnis oder Begründung',
+        ],
+        rows.map((o) => [
+          o.number,
+          o.title,
+          MAINTENANCE_TYPE_LABELS[o.type],
+          MAINTENANCE_PRIORITY_LABELS[o.priority],
+          MAINTENANCE_STATUS_LABELS[o.status],
+          csvDate(o.dueDate),
+          o.overdue ? 'ja' : 'nein',
+          o.asset.number,
+          o.asset.name,
+          o.assignee?.displayName ?? '',
+          csvDateTime(o.completedAt),
+          o.completedBy?.displayName ?? '',
+          o.resultNote ?? '',
+        ]),
+      );
+      return { filename: `instandhaltung_${today}.csv`, csv };
     });
   }
 
@@ -236,6 +261,46 @@ export class MaintenanceService {
       });
     });
   }
+}
+
+/** Filter und Sortierung für Liste und Export. */
+function buildQuery(
+  ctx: FloweraRequestContext,
+  query: MaintenanceExportQuery,
+  today: string,
+): { where: Prisma.MaintenanceOrderWhereInput; orderBy: Prisma.MaintenanceOrderOrderByWithRelationInput[] } {
+  const status: Prisma.MaintenanceOrderWhereInput['status'] =
+    query.status === 'active'
+      ? { in: ACTIVE_MAINTENANCE_STATUS }
+      : query.status === 'done'
+        ? { in: [...MAINTENANCE_FINAL_STATUS] }
+        : query.status;
+  const sequence = query.q ? sequenceFromSearch(query.q) : null;
+  const where: Prisma.MaintenanceOrderWhereInput = {
+    AND: [
+      status ? { status } : {},
+      query.assetId ? { assetId: query.assetId } : {},
+      query.assignee === 'me' ? { assigneeId: ctx.user!.id } : {},
+      query.overdue === true ? { status: { in: ACTIVE_MAINTENANCE_STATUS }, dueDate: { lt: toDbDate(today) } } : {},
+      query.q
+        ? {
+            OR: [
+              { title: { contains: query.q, mode: 'insensitive' } },
+              { asset: { number: { contains: query.q, mode: 'insensitive' } } },
+              { asset: { name: { contains: query.q, mode: 'insensitive' } } },
+              ...(sequence !== null ? [{ sequence }] : []),
+            ],
+          }
+        : {},
+    ],
+  };
+  const orderBy: Prisma.MaintenanceOrderOrderByWithRelationInput[] =
+    query.sort === 'priority'
+      ? [{ priority: 'desc' }, { dueDate: 'asc' }]
+      : query.sort.endsWith('number')
+        ? [{ sequence: query.sort.startsWith('-') ? 'desc' : 'asc' }]
+        : [{ dueDate: query.sort.startsWith('-') ? 'desc' : 'asc' }, { sequence: 'asc' }];
+  return { where, orderBy };
 }
 
 async function findForChange(tx: Tx, id: string) {

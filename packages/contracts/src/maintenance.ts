@@ -125,3 +125,7 @@ export interface MaintenanceOrder {
   createdAt: string;
   updatedAt: string;
 }
+
+/** CSV-Export mit den Filtern der Liste, ohne Seiten. */
+export const maintenanceExportQuerySchema = maintenanceQuerySchema.omit({ page: true, pageSize: true });
+export type MaintenanceExportQuery = z.infer<typeof maintenanceExportQuerySchema>;

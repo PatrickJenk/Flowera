@@ -22,13 +22,34 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `apps/api/test/api-projects-time.test.ts` | 13 | Projekt-CRUD mit Kunde, fremder Kunde 422, Nummer eindeutig pro Mandant, Laufzeit, Löschschutz, Abschluss mit offenen Einreichungen, Rollenrechte; Zeit erfassen mit Validierung (Projektstatus, fremdes Projekt, Zukunft, Tageslimit), parallele Buchungen, Einreichen/Zurückweisen/Korrigieren/Freigeben, Selbstfreigabe, fremde Einträge, Dashboard, Modulabhängigkeiten |
 | `apps/api/test/api-assets.test.ts` | 6 | Baum in Hierarchiereihenfolge, Detail mit Pfad, Suche und Filter; Erfassen und Umhängen mit Audit; Zyklus, fremde und unbekannte übergeordnete Anlage 422; Tiefe 8 auch beim Umhängen von Teilbäumen; Nummer eindeutig, Koordinaten, Löschschutz; Rollen und Modulsperre |
 | `apps/api/test/api-maintenance.test.ts` | 5 | Demoaufträge mit Überfällig, Filter und Sortierung, Suche nach Nummer, Dashboard; fortlaufende Nummer, Statusablauf mit Audit (von, nach), Abschluss mit Ergebnis, Unveränderlichkeit; fremde Anlage, Person und Aufträge; Löschen nur offen, Anlage mit Aufträgen geschützt; Rollen und Modulsperre |
+| `apps/api/test/backup.test.ts` | 3 | Sicherung und Wiederherstellung aller Tabellen mit identischen Zeilen und Prüfsummen (inkl. Datei und erledigtem Auftrag); RLS und Trigger in der wiederhergestellten Datenbank; kein Überschreiben, beschädigte Sicherung erkannt |
+| `apps/api/test/api-exports.test.ts` | 4 | CSV-Format und Formel-Schutz; Zeitexport mit Headern, nur eigene Zeiten, Audit; Rechte für alle Personen und Zeitraumgrenzen; Auftragsexport gefiltert, fremder Mandant gesperrt |
 | `apps/api/test/api-isolation.test.ts` | 19 | 401/403, identische Antwort für fremde/unbekannte Mandanten, fremde IDs lesen/ändern/löschen, Cross-Tenant-Referenz, Suche, Studio ohne Kundendaten, Rollen je Mandant, CSRF, Logout-Widerruf, Validierung, Audit, Rate Limit |
 | `apps/api/test/api-admin.test.ts` | 9 | Mandant aus Vorlage inkl. Audit, Modulsperre in API/Navigation mit Datenerhalt, Abhängigkeiten, Mandantensperre, Branding-Kontrast, Rechteausweitung, Systemrollen |
 | `apps/api/test/oidc.test.ts` | 7 | Vollständiger OIDC-Flow gegen lokalen OpenID Provider, keine Selbstregistrierung, unbestätigte E-Mail, ungültiger State, Testmodus deaktiviert, MFA-Pflicht (`amr`) für Plattform-Admins, konfigurierbarer E-Mail-Claim (`xms_edov`) |
 | `tests/e2e/projects-time.spec.ts` | 3 | Projekt erfassen mit Validierung, Zeit buchen und einreichen, Freigabe und Zurückweisung durch andere Person, Korrektur, Lesezugriff ohne Zeiterfassung; axe-Prüfung |
 | `tests/e2e/assets.spec.ts` | 2 | Anlagenbaum, Unteranlage mit Koordinatenprüfung erfassen, Pfad, Umhängen ohne eigenen Teilbaum, Lesezugriff ohne Bearbeitung; axe-Prüfung |
-| `tests/e2e/maintenance.spec.ts` | 2 | Überfällig-Kennzeichen, Auftrag aus der Anlage erfassen, Validierung, Arbeit beginnen, Abschluss mit Pflicht-Ergebnis, erledigter Auftrag ohne Bearbeitung, Lesezugriff ohne Aktionen; axe-Prüfung |
+| `tests/e2e/maintenance.spec.ts` | 3 | Überfällig-Kennzeichen, Auftrag aus der Anlage erfassen, Validierung, Arbeit beginnen, Abschluss mit Pflicht-Ergebnis, erledigter Auftrag ohne Bearbeitung, Lesezugriff ohne Aktionen, CSV-Download von Aufträgen und Zeiten; axe-Prüfung |
 | `tests/e2e/platform.spec.ts` | 9 | Login, Dashboard, Kontakte (Validierung, Erfassen, Suche), fremder Mandant per URL, Lesezugriff, Studio (Mandant erstellen, Modul sperren/aktivieren), Rollen, Benutzer, Audit, mobile Navigation; axe-Prüfung auf allen Hauptseiten |
+
+## Ergebnisse (Meilenstein 6, 2026-12-07, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `pnpm lint` | bestanden (0 Fehler, 0 Warnungen) |
+| `pnpm typecheck` | bestanden |
+| `pnpm test` | 13 Dateien, **121/121 bestanden** |
+| `pnpm build` | bestanden |
+| `pnpm test:e2e` | **17/17 bestanden** (Microsoft Edge), axe ohne WCAG-2.1-AA-Verstösse |
+| `pnpm audit` | keine bekannten Schwachstellen |
+| `db:backup` / `db:restore` manuell | 14 Tabellen, 64 Zeilen gesichert und in eine neue Datenbank wiederhergestellt, alle Prüfsummen gleich, Protokoll geschrieben |
+
+Fehler im ersten vollständigen E2E-Lauf (behoben):
+- Die Zeiterfassungsseite meldete bei deaktiviertem Modul nur «Kein Zugriff». Grund war die neue Filterung der Rechte.
+- Der Studio-Test brach deshalb ab, bevor er das Modul wieder einschaltete. Ein Folgetest schlug fehl.
+- Die Seiten melden jetzt «Modul nicht aktiviert».
+
+Im Webserver-Log erscheint vereinzelt «The destination stream errored while writing data». Die Meldung entsteht, wenn der Browser während einer Seitenübertragung weiternavigiert. Kein Test schlägt dadurch fehl.
 
 ## Ergebnisse (Meilenstein 5, 2026-12-06, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
 

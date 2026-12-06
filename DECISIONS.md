@@ -13,6 +13,7 @@
 | [0008](docs/adr/0008-konfigurationsversionen-und-dateien.md) | Versionierte Mandantenkonfiguration und Logos | angenommen |
 | [0009](docs/adr/0009-anlagenregister-und-standorte.md) | Anlagenregister: Hierarchie und Standorte ohne PostGIS | angenommen |
 | [0010](docs/adr/0010-instandhaltungsauftraege.md) | Instandhaltungsaufträge: Statusablauf, Nummern und Unveränderlichkeit | angenommen |
+| [0011](docs/adr/0011-sicherung-und-wiederherstellung.md) | Sicherung und Wiederherstellung (lokal) und CSV-Exporte | angenommen |
 
 ## Offene Entscheidungen
 

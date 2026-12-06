@@ -6,7 +6,7 @@ import { MaintenanceForm } from '@/components/maintenance-form';
 import { parentOptions } from '@/lib/assets';
 import { todayInZurich } from '@/lib/dates';
 import { assigneeOptions } from '@/lib/maintenance';
-import { can, getTenantContext } from '@/lib/tenant';
+import { can, deniedMessage, getTenantContext } from '@/lib/tenant';
 
 export const metadata: Metadata = { title: 'Neuer Auftrag' };
 
@@ -20,7 +20,8 @@ export default async function NewMaintenanceOrderPage({
   const { slug } = await params;
   const { anlage } = await searchParams;
   const ctx = await getTenantContext(slug);
-  if (!ctx.ok || !can(ctx.data, 'maintenance.write')) return <ErrorPage status={403} />;
+  if (!ctx.ok) return <ErrorPage status={ctx.status} />;
+  if (!can(ctx.data, 'maintenance.write')) return <ErrorPage status={403} message={deniedMessage(ctx.data, 'maintenance.write')} />;
   const [assets, people] = await Promise.all([parentOptions(slug), assigneeOptions(slug, ctx.data)]);
   const defaultAssetId = assets.some((a) => a.id === anlage) ? anlage : undefined;
   return (

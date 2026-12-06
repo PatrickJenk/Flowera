@@ -102,7 +102,10 @@ export interface TenantContextInfo {
   tenant: TenantBranding;
   user: { id: string; displayName: string; email: string };
   role: { id: string; name: string };
+  /** Nur wirksame Berechtigungen (Rolle und aktives Modul). */
   permissions: string[];
+  /** Aktive Module des Mandanten (inkl. Kern). */
+  enabledModules: string[];
   navigation: Array<{ moduleKey: string; label: string; path: string; icon: string }>;
 }
 

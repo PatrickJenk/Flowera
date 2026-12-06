@@ -29,7 +29,8 @@ Arbeitsstand Meilenstein 1. Das ist keine Compliance-Zertifizierung. **Vor einem
 - **Rate Limiting** im Speicher (pro Prozess). Für mehrere Instanzen braucht es einen gemeinsamen Speicher (z. B. Redis).
 - **Benutzersperre:** Status von Benutzer, Mitgliedschaft und Mandant wird bei jedem Request geprüft, Sperren wirken sofort. Eine Oberfläche für globale Benutzersperren (über alle Mandanten) fehlt noch.
 - **Audit bei Lesezugriffen** auf Personendaten ist nicht umgesetzt (nur Änderungen und verweigerte Zugriffe).
-- **Backups, Restore, Aufbewahrungsfristen, Datenexport** sind nicht umgesetzt (Phase Cloud).
+- **Backups und Restore** sind nur lokal umgesetzt (ADR 0011, protokollierter Restore-Test). Für den Betrieb fehlen verschlüsselte, automatische Sicherungen und Aufbewahrungsfristen (Phase Cloud).
+- **CSV-Exporte** prüfen Rechte und Mandant, schützen vor Formel-Injektion und werden protokolliert.
 - **TLS:** lokal HTTP. In Produktion erzwingt die Konfiguration HTTPS (`WEB_ORIGIN`). Die TLS-Terminierung erfolgt am Reverse Proxy.
 - **RLS ohne FORCE:** Die Eigentümerrolle (nur Migrationen und Seeds) umgeht RLS. Laufzeitrollen sind nachweislich keine Eigentümer.
 - **Kein automatisierter SAST/DAST-Scan.** CI-Vorlage enthält `pnpm audit`, wurde aber nicht ausgeführt.

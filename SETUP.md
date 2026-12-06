@@ -98,3 +98,5 @@ Laufzeit: `DATABASE_APP_URL` (flowera_app) und `DATABASE_PLATFORM_URL` (flowera_
 | `Another next dev server is already running` | Bestehende `flowera`-Instanz beenden |
 | POST-Anfragen liefern `CSRF_REJECTED` | Anwendung über `http://localhost:3000` öffnen |
 | Datenbank zurücksetzen | `flowera db:reset --ja` (löscht alle lokalen Daten) |
+| Datenbank sichern | `flowera db:backup` (Ordner `.backups/`, nicht einchecken) |
+| Sicherung wiederherstellen | `flowera db:restore <ordner> --ja`, in eine neue Datenbank; anschauen mit `DB_NAME=<name> pnpm dev` |

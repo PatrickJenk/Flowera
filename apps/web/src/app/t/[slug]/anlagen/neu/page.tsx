@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { AssetForm } from '@/components/asset-form';
 import { ErrorPage } from '@/components/error-page';
 import { parentOptions } from '@/lib/assets';
-import { can, getTenantContext } from '@/lib/tenant';
+import { can, deniedMessage, getTenantContext } from '@/lib/tenant';
 
 export const metadata: Metadata = { title: 'Neue Anlage' };
 
@@ -18,7 +18,8 @@ export default async function NewAssetPage({
   const { slug } = await params;
   const { parent } = await searchParams;
   const ctx = await getTenantContext(slug);
-  if (!ctx.ok || !can(ctx.data, 'assets.write')) return <ErrorPage status={403} />;
+  if (!ctx.ok) return <ErrorPage status={ctx.status} />;
+  if (!can(ctx.data, 'assets.write')) return <ErrorPage status={403} message={deniedMessage(ctx.data, 'assets.write')} />;
   const parents = await parentOptions(slug);
   const defaultParentId = parents.some((p) => p.id === parent) ? parent : undefined;
   return (

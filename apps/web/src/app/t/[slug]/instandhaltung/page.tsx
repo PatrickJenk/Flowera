@@ -1,6 +1,6 @@
 import { MAINTENANCE_TYPE_LABELS, type MaintenanceOrder, type Paginated } from '@flowera/contracts';
 import { Badge, Card, EmptyState, Input, PageHeader, Select, Table, Td, Th, buttonClass } from '@flowera/ui';
-import { Plus, Search, Wrench } from 'lucide-react';
+import { Download, Plus, Search, Wrench } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorPage } from '@/components/error-page';
@@ -53,6 +53,9 @@ export default async function MaintenancePage({
     return `${base}?${next}`;
   };
   const filtered = Boolean(search.q) || view !== 'aktiv';
+  // Export mit denselben Filtern, ohne Seiten
+  const exportQuery = new URLSearchParams(query);
+  exportQuery.delete('page');
   const canWrite = ctx.ok && can(ctx.data, 'maintenance.write');
 
   return (
@@ -110,6 +113,13 @@ export default async function MaintenancePage({
             <Link href={base} className={buttonClass('ghost')}>
               Zurücksetzen
             </Link>
+          )}
+          {total > 0 && (
+            <a href={`/api/v1/t/${slug}/maintenance-orders/export?${exportQuery}`} className={buttonClass('ghost')} download>
+              <Download className="size-4" aria-hidden />
+              CSV
+              <span className="sr-only"> der angezeigten Aufträge herunterladen</span>
+            </a>
           )}
         </form>
 

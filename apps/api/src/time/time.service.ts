@@ -5,7 +5,9 @@ import {
   MINUTES_PER_DAY,
   type TimeEntry,
   type TimeEntryList,
+  TIME_ENTRY_STATUS_LABELS,
   type TimeEntryQuery,
+  type TimeExportQuery,
   type createTimeEntrySchema,
   formatMinutes,
   type rejectTimeEntrySchema,
@@ -13,6 +15,7 @@ import {
 } from '@flowera/contracts';
 import type { z } from 'zod';
 import { AuditService } from '../common/audit.service.js';
+import { CSV_MAX_ROWS, csvDate, csvDateTime, toCsv } from '../common/csv.js';
 import { fromDbDate, toDbDate, todayInZurich } from '../common/dates.js';
 import { conflict, forbidden, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
@@ -66,10 +69,11 @@ export class TimeService {
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
 
-  async list(ctx: FloweraRequestContext, query: TimeEntryQuery): Promise<TimeEntryList> {
+  /** Filter mit Rechteprüfung; `scope=all` nur mit Lese- oder Freigaberecht. */
+  private where(ctx: FloweraRequestContext, query: Omit<TimeEntryQuery, 'page' | 'pageSize'>): Prisma.TimeEntryWhereInput {
     const t = tenantOf(ctx);
     if (query.scope === 'all' && !tenantCan(t, 'time.entries.read') && !tenantCan(t, 'time.entries.approve')) throw forbidden();
-    const where: Prisma.TimeEntryWhereInput = {
+    return {
       ...(query.scope === 'mine' ? { userId: ctx.user!.id } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.projectId ? { projectId: query.projectId } : {}),
@@ -77,6 +81,11 @@ export class TimeService {
         ? { date: { ...(query.from ? { gte: toDbDate(query.from) } : {}), ...(query.to ? { lte: toDbDate(query.to) } : {}) } }
         : {}),
     };
+  }
+
+  async list(ctx: FloweraRequestContext, query: TimeEntryQuery): Promise<TimeEntryList> {
+    const t = tenantOf(ctx);
+    const where = this.where(ctx, query);
     return this.db.run(t.id, async (tx) => {
       const [total, sum, rows] = await Promise.all([
         tx.timeEntry.count({ where }),
@@ -90,6 +99,41 @@ export class TimeService {
         }),
       ]);
       return { total, page: query.page, pageSize: query.pageSize, totalMinutes: sum._sum.minutes ?? 0, items: rows.map(toDto) };
+    });
+  }
+
+  /** CSV-Export eines Zeitraums (Excel, de-CH); wird protokolliert. */
+  async exportCsv(ctx: FloweraRequestContext, query: TimeExportQuery): Promise<{ filename: string; csv: string }> {
+    const t = tenantOf(ctx);
+    const where = this.where(ctx, query);
+    return this.db.run(t.id, async (tx) => {
+      const count = await tx.timeEntry.count({ where });
+      if (count > CSV_MAX_ROWS)
+        throw unprocessable(`Zu viele Einträge (${count}). Bitte Zeitraum verkleinern.`, { to: 'Zeitraum verkleinern' });
+      const rows = (await tx.timeEntry.findMany({ where, include, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] })).map(
+        toDto,
+      );
+      await this.audit.tenant(tx, ctx, {
+        action: 'time.export',
+        objectType: 'time_entry',
+        metadata: { scope: query.scope, from: query.from, to: query.to, rows: rows.length },
+      });
+      const csv = toCsv(
+        ['Datum', 'Person', 'Projektnummer', 'Projekt', 'Tätigkeit', 'Dauer (h:mm)', 'Stunden', 'Status', 'Geprüft von', 'Geprüft am'],
+        rows.map((e) => [
+          csvDate(e.date),
+          e.person.displayName,
+          e.project.number,
+          e.project.name,
+          e.description,
+          formatMinutes(e.minutes),
+          (e.minutes / 60).toFixed(2),
+          TIME_ENTRY_STATUS_LABELS[e.status],
+          e.reviewedBy?.displayName ?? '',
+          csvDateTime(e.reviewedAt),
+        ]),
+      );
+      return { filename: `zeiterfassung_${query.from}_${query.to}.csv`, csv };
     });
   }
 

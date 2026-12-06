@@ -15,3 +15,5 @@ next-env.d.ts
 apps/api/src/generated/
 playwright-report/
 test-results/
+# Lokale Sicherungen (enthalten Personendaten)
+.backups/

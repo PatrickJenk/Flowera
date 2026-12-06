@@ -15,7 +15,7 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 | F09 | P1 | Zeiterfassung | Projektbezug, Dauer und Freigabe validiert | Umgesetzt | `api-projects-time.test.ts`, `rls.test.ts`, E2E |
 | F10 | P1 | Anlagen | Hierarchie und Standort mit Mandantentests | Umgesetzt | Meilenstein 4, ADR 0009 |
 | F11 | P1 | Wartung | Auftrag, Fälligkeit, Status und Audit | Umgesetzt | Meilenstein 5, ADR 0010 |
-| F12 | P0 | Security und Restore | Isolation E2E, Scan und Restore protokolliert | Teilweise | Isolation E2E und `pnpm audit` erledigt; Restore offen |
+| F12 | P0 | Security und Restore | Isolation E2E, Scan und Restore protokolliert | Teilweise | Isolation E2E, `pnpm audit` und protokollierter Restore lokal erledigt (ADR 0011); Sicherung im Betrieb offen |
 | F13 | P2 | Website | Erst nach Pilotfreigabe | Offen | |
 
 ## Weitere Punkte aus Meilenstein 5
@@ -46,7 +46,6 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 - Automatische Projektnummern pro Mandant (Nummernkreis)
 - Export der Zeiten (CSV) und Auswertung pro Projekt und Person
 - Sammel-Einreichen und Sammel-Freigabe
-- Web: `can()` berücksichtigt den Modulstatus noch nicht (API sperrt korrekt; einzelne Schaltflächen erscheinen bei deaktiviertem Modul)
 
 ## Weitere Punkte aus Meilenstein 1
 

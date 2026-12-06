@@ -96,3 +96,19 @@ export interface TimeEntryList {
   /** Summe aller Einträge, die dem Filter entsprechen (nicht nur der Seite). */
   totalMinutes: number;
 }
+
+/** CSV-Export: Zeitraum Pflicht, höchstens 366 Tage. */
+export const timeExportQuerySchema = z
+  .object({
+    scope: z.enum(['mine', 'all']).default('mine'),
+    status: timeEntryStatusSchema.optional(),
+    projectId: uuidSchema.optional(),
+    from: isoDateSchema,
+    to: isoDateSchema,
+  })
+  .refine((value) => value.to >= value.from, { message: 'Ende liegt vor dem Start', path: ['to'] })
+  .refine((value) => (Date.parse(value.to) - Date.parse(value.from)) / 86_400_000 <= 366, {
+    message: 'Höchstens 366 Tage exportieren',
+    path: ['to'],
+  });
+export type TimeExportQuery = z.infer<typeof timeExportQuerySchema>;

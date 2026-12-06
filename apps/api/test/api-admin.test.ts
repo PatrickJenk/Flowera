@@ -71,6 +71,10 @@ describe('Flowera Studio', () => {
     await admin.post(`${E}/contacts`).set('Origin', ORIGIN).send({ type: 'company', name: 'X' }).expect(403);
     const ctx = await admin.get(`${E}/context`).expect(200);
     expect(ctx.body.navigation).toEqual([]);
+    // Rolle behält die Rechte, wirksam sind sie aber nicht, solange die Module aus sind.
+    expect(ctx.body.permissions.filter((p: string) => !p.startsWith('core.'))).toEqual([]);
+    expect(ctx.body.permissions).toContain('core.members.read');
+    expect(ctx.body.enabledModules).not.toContain('contacts');
     const dashboard = await admin.get(`${E}/dashboard`).expect(200);
     expect(dashboard.body.contactCount).toBeNull();
     // Andere Mandanten sind nicht betroffen

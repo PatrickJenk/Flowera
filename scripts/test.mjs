@@ -7,6 +7,10 @@ let failed = false;
 try {
   const urls = await bootstrapDatabase(env, 'flowera_test', { recreate: true });
   await migrate(urls);
+  // Leere, migrierte Zieldatenbank für den Wiederherstellungstest (ADR 0011)
+  const restoreUrls = await bootstrapDatabase(env, 'flowera_restore_test', { recreate: true });
+  await migrate(restoreUrls);
+  const superuserFor = (db) => urls.superuser.replace(/\/postgres$/, `/${db}`);
   await run('pnpm', ['exec', 'vitest', 'run', ...process.argv.slice(2)], {
     cwd: root,
     env: {
@@ -14,6 +18,9 @@ try {
       TEST_DATABASE_OWNER_URL: urls.owner,
       TEST_DATABASE_APP_URL: urls.app,
       TEST_DATABASE_PLATFORM_URL: urls.platform,
+      TEST_SOURCE_SUPERUSER_URL: superuserFor('flowera_test'),
+      TEST_RESTORE_SUPERUSER_URL: superuserFor('flowera_restore_test'),
+      TEST_RESTORE_APP_URL: restoreUrls.app,
     },
   });
 } catch (err) {

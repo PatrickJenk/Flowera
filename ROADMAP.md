@@ -18,7 +18,8 @@ Regulatorische Berechnungen (Netzkosten, Tarife, ElCom), Energieabrechnung, Mete
 - Meilenstein 3: Konfigurationsversionen, Logo, Entra ID Vorbereitung (2026-12-06)
 - Meilenstein 4: Anlagenregister (2026-12-06)
 - Meilenstein 5: Instandhaltung (2026-12-06)
+- Meilenstein 6: Sicherung, Wiederherstellung (lokal) und CSV-Exporte (2026-12-07)
 
 ## Nächste Meilensteine
 6. Review des Energy MVP mit dem Pilotkunden, Test mit echtem Entra Mandanten
-7. Betrieb vorbereiten: Docker-Images, Backup und Restore (F12), Hosting in der Schweiz (Freigabe nötig)
+7. Betrieb vorbereiten: Docker-Images, Backup und Restore im Betrieb (F12), Hosting in der Schweiz (Kostenfreigabe nötig)

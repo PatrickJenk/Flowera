@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.0 · Meilenstein 6 Sicherung, Wiederherstellung und Exporte (2026-12-07)
+
+### Hinzugefügt
+- `pnpm db:backup`: logische Sicherung der lokalen Datenbank nach `.backups/` mit Manifest (Migrationsstand, Zeilenzahlen, SHA-256)
+- `pnpm db:restore <ordner> --ja [--ersetzen]`:
+  - Wiederherstellung standardmässig in eine neue Datenbank
+  - Prüfung von Prüfsummen und Migrationsstand
+  - Abbruch bei nicht leerem Ziel
+  - Protokolldatei
+- CSV-Export (Excel, de-CH):
+  - Zeiterfassung pro Zeitraum (eigene oder alle Personen mit Recht)
+  - Instandhaltung mit den Filtern der Liste
+  - Schutz gegen Formel-Injektion, Audit-Eintrag
+- Kundenportal: Export-Formular in der Zeiterfassung, CSV-Link in der Instandhaltung
+- Kontext enthält `enabledModules`; Seiten melden «Modul nicht aktiviert» statt «keine Berechtigung»
+- ADR 0011, docs/Meilenstein_6.md
+- Tests: 3 Sicherungs- und Wiederherstellungstests (inkl. RLS und Trigger nach dem Restore), 4 Export- und CSV-Tests, 1 Browsertest
+
+### Geändert
+- Der Kontext liefert nur noch wirksame Berechtigungen (Rolle und aktives Modul). Damit ist die bekannte Lücke aus Meilenstein 2 geschlossen: Schaltflächen deaktivierter Module werden nicht mehr angezeigt.
+- Die Testumgebung legt zusätzlich die leere Datenbank `flowera_restore_test` an.
+
 ## 0.5.0 · Meilenstein 5 Instandhaltung (2026-12-06)
 
 ### Hinzugefügt

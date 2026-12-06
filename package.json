@@ -13,6 +13,8 @@
     "build:api": "pnpm db:generate && tsc -b apps/api",
     "db:generate": "pnpm --filter @flowera/api exec prisma generate",
     "db:reset": "node scripts/reset.mjs",
+    "db:backup": "pnpm build:api && node scripts/backup.mjs",
+    "db:restore": "pnpm build:api && node scripts/restore.mjs",
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm build:api && pnpm --filter @flowera/api typecheck && pnpm --filter @flowera/web typecheck && tsc -p tests",

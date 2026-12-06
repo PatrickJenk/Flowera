@@ -55,3 +55,20 @@ test('Lesende sehen Aufträge ohne Aktionen', async ({ page }) => {
   await expect(page.getByText('Dringend').first()).toBeVisible();
   await expectAccessible(page);
 });
+
+test('CSV-Export der Aufträge und der eigenen Zeiten', async ({ page }) => {
+  await loginAs(page, 'Marco Brunner');
+  await page.getByRole('link', { name: 'Instandhaltung', exact: true }).click();
+  const orders = page.waitForEvent('download');
+  await page.getByRole('link', { name: /CSV/ }).click();
+  const ordersFile = await orders;
+  expect(ordersFile.suggestedFilename()).toMatch(/^instandhaltung_\d{4}-\d{2}-\d{2}\.csv$/);
+
+  await page.getByRole('link', { name: 'Zeiterfassung', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Export für Excel' })).toBeVisible();
+  const times = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'CSV herunterladen' }).click();
+  const timesFile = await times;
+  expect(timesFile.suggestedFilename()).toMatch(/^zeiterfassung_.*\.csv$/);
+  await expectAccessible(page);
+});

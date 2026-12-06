@@ -2,7 +2,7 @@
 
 Modulare, mandantenfähige ERP Plattform für Schweizer KMU. *Software that grows with you.*
 
-Stand: **Meilenstein 5 (Instandhaltung, Energy MVP)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
+Stand: **Meilenstein 6 (Sicherung, Wiederherstellung und Exporte)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
 
 ## Schnellstart (Windows)
 
@@ -41,6 +41,8 @@ Der Testmodus (Anmeldung ohne Passwort) ist nur mit `NODE_ENV=development` und `
 | `flowera test:e2e` | Browsertests (Microsoft Edge) inkl. WCAG-Prüfung |
 | `flowera build` | Produktions-Build von API und Web |
 | `flowera db:reset --ja` | Lokale Datenbank löschen und neu aufbauen |
+| `flowera db:backup` | Lokale Datenbank nach `.backups/` sichern (enthält Personendaten, nicht weitergeben) |
+| `flowera db:restore <ordner> --ja` | Sicherung in eine neue Datenbank wiederherstellen und prüfen (`--ersetzen` überschreibt die Entwicklungsdatenbank) |
 
 API-Dokumentation (OpenAPI) während der Entwicklung: http://127.0.0.1:4000/api/docs
 

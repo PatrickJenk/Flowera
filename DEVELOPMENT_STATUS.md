@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-06, Meilenstein 5 (Instandhaltung, Energy MVP abgeschlossen). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
+Stand: 2026-12-07, Meilenstein 6 (Sicherung, Wiederherstellung und Exporte). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
 
 ## Umgesetzt und getestet
 
@@ -21,6 +21,8 @@ Stand: 2026-12-06, Meilenstein 5 (Instandhaltung, Energy MVP abgeschlossen). Rep
 | OIDC: konfigurierbarer E-Mail-Claim, MFA-Pflicht für Plattform-Admins (optional) | fertig, gegen Test-Provider geprüft |
 | Modul Anlagen (Hierarchie, Standort WGS84, Baumansicht, Zyklen- und Tiefenschutz in API und Datenbank) | fertig (MVP) |
 | Modul Instandhaltung (Aufträge, Statusablauf, Überfällig, unveränderliche Erledigung) | fertig (MVP) |
+| Lokale Sicherung und Wiederherstellung mit Prüfprotokoll | fertig (lokal), Betrieb offen |
+| CSV-Export Zeiterfassung und Instandhaltung | fertig |
 | Audit Log (Plattform und Mandant) | fertig |
 | Design System (Tokens, Komponenten, Logos, responsiv, WCAG AA geprüft) | Grundlage fertig |
 
@@ -31,7 +33,7 @@ Stand: 2026-12-06, Meilenstein 5 (Instandhaltung, Energy MVP abgeschlossen). Rep
 - Storno freigegebener Zeiten, Zeit-Export, Nummernkreise
 - Custom Fields, Form-, Workflow-, Dashboard-Builder
 - Globale Suche, Dark Mode (nur vorbereitet), Übersetzungen ausser de-CH
-- Backup/Restore, Datenexport, Aufbewahrungsfristen, Monitoring
+- Backup und Restore im Betrieb (verschlüsselt, automatisch), Aufbewahrungsfristen, Monitoring. Lokal vorhanden (ADR 0011)
 - Docker-Images für API/Web, Deployment
 
 ## Bekannte Risiken

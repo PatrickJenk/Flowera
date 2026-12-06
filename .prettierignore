@@ -3,6 +3,7 @@ dist
 .next
 .next-e2e
 .tools
+.backups
 coverage
 pnpm-lock.yaml
 apps/api/src/generated

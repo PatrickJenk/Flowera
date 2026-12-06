@@ -7,11 +7,12 @@ import { ErrorPage } from '@/components/error-page';
 import { TimeStatusBadge } from '@/components/status-badges';
 import { OwnEntryActions, ReviewActions } from '@/components/time-entry-actions';
 import { TimeEntryForm } from '@/components/time-entry-form';
+import { TimeExportForm } from '@/components/time-export-form';
 import { addDays, isIsoDate, mondayOf, todayInZurich } from '@/lib/dates';
 import { formatDay, formatDayShort } from '@/lib/format';
 import { bookableProjectOptions } from '@/lib/projects';
 import { apiGet } from '@/lib/server-api';
-import { can, getTenantContext } from '@/lib/tenant';
+import { can, deniedMessage, getTenantContext } from '@/lib/tenant';
 
 export const metadata: Metadata = { title: 'Zeiterfassung' };
 
@@ -22,7 +23,7 @@ export default async function TimePage({ params, searchParams }: { params: Promi
   const search = await searchParams;
   const ctx = await getTenantContext(slug);
   if (!ctx.ok) return <ErrorPage status={ctx.status} />;
-  if (!can(ctx.data, 'time.entries.own')) return <ErrorPage status={403} />;
+  if (!can(ctx.data, 'time.entries.own')) return <ErrorPage status={403} message={deniedMessage(ctx.data, 'time.entries.own')} />;
   const canReview = can(ctx.data, 'time.entries.approve');
   const base = `/t/${slug}/zeiterfassung`;
   const reviewView = canReview && search.ansicht === 'freigaben';
@@ -234,6 +235,12 @@ export default async function TimePage({ params, searchParams }: { params: Promi
           </Table>
         )}
       </Card>
+      <TimeExportForm
+        slug={slug}
+        from={`${today.slice(0, 8)}01`}
+        to={today}
+        canExportAll={can(ctx.data, 'time.entries.read') || canReview}
+      />
     </>
   );
 }
