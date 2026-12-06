@@ -1,5 +1,6 @@
 import {
   Building2,
+  Cable,
   ClipboardList,
   Clock,
   Contact,
@@ -17,6 +18,7 @@ export const ICONS: Record<string, LucideIcon> = {
   contact: Contact,
   projects: FolderKanban,
   time: Clock,
+  assets: Cable,
   users: Users,
   roles: ShieldCheck,
   audit: ClipboardList,

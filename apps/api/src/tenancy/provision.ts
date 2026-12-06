@@ -5,7 +5,7 @@ import { snapshotTenantConfig } from './config-versions.js';
 
 /**
  * Systemrollen jedes Mandanten. Sie sind nicht veränderbar.
- * Änderungen hier brauchen eine Datenmigration für bestehende Mandanten (siehe 0003_projects_time).
+ * Änderungen hier brauchen eine Datenmigration für bestehende Mandanten (siehe 0003_projects_time, 0005_assets).
  */
 export const SYSTEM_ROLES = [
   { key: 'admin', name: 'Administration', description: 'Voller Zugriff auf alle aktiven Module.', permissions: [ALL_PERMISSIONS] },
@@ -13,9 +13,23 @@ export const SYSTEM_ROLES = [
     key: 'member',
     name: 'Mitarbeit',
     description: 'Fachdaten erfassen und bearbeiten.',
-    permissions: ['contacts.read', 'contacts.write', 'core.members.read', 'projects.read', 'projects.write', 'time.entries.own'],
+    permissions: [
+      'assets.read',
+      'assets.write',
+      'contacts.read',
+      'contacts.write',
+      'core.members.read',
+      'projects.read',
+      'projects.write',
+      'time.entries.own',
+    ],
   },
-  { key: 'viewer', name: 'Lesezugriff', description: 'Fachdaten nur anzeigen.', permissions: ['contacts.read', 'projects.read'] },
+  {
+    key: 'viewer',
+    name: 'Lesezugriff',
+    description: 'Fachdaten nur anzeigen.',
+    permissions: ['assets.read', 'contacts.read', 'projects.read'],
+  },
 ] as const;
 
 export type SystemRoleKey = (typeof SYSTEM_ROLES)[number]['key'];

@@ -2,7 +2,7 @@
 
 Modulare, mandantenfähige ERP Plattform für Schweizer KMU. *Software that grows with you.*
 
-Stand: **Meilenstein 3 (Konfigurationsversionen, Logo, Entra ID Vorbereitung)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
+Stand: **Meilenstein 4 (Anlagenregister)**, lokal lauffähig. Nicht für den Produktivbetrieb freigegeben (siehe [SECURITY.md](SECURITY.md)).
 
 ## Schnellstart (Windows)
 

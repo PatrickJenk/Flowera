@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 · Meilenstein 4 Anlagenregister (2026-12-06)
+
+### Hinzugefügt
+- Modul **Anlagen** (F10), Branche Energie:
+  - Anlagentypen (Unterwerk, Trafostation, Transformator, Schaltanlage, Leitung, Kabel, PV-Anlage, Speicher, Sonstige) und Status
+  - Hierarchie bis 8 Ebenen, Umhängen ganzer Teilbäume, Löschschutz bei Unteranlagen
+  - Standort mit Adresse und WGS84-Koordinaten (Komma oder Punkt als Dezimaltrennzeichen)
+  - Hersteller, Modell, Seriennummer, Inbetriebnahme, Bemerkungen
+- Kundenportal: Anlagenbaum, gefilterte Liste, Detail mit Pfad, Unteranlagen und Standort, Erfassen direkt unter einer Anlage
+- Migration `0005_assets`:
+  - RLS und Grants nach Muster, kein Zugriff der Kontrollebene
+  - zusammengesetzter Fremdschlüssel gegen übergeordnete Anlagen aus fremden Mandanten
+  - Trigger gegen Zyklen und zu tiefe Hierarchien (mit Sperre gegen parallele Änderungen)
+  - CHECK-Regeln für Nummer, Koordinaten und Koordinatenpaar
+  - Systemrollen additiv erweitert (Mitarbeit: lesen und erfassen, Lesezugriff: lesen)
+- Synthetische Demo-Anlagen für Demo Energie AG
+- ADR 0009 (Hierarchie und Standorte ohne PostGIS), docs/Meilenstein_4.md
+- Tests: 6 API-Tests, 4 Datenbanktests, 2 Browsertests
+
+### Geändert
+- Die Energie-Vorlage aktiviert neu auch «Anlagen». Bestehende Mandanten erhalten das Modul nicht automatisch (ADR 0007)
+
 ## 0.3.0 · Meilenstein 3 Konfigurationsversionen, Logo, Entra ID (2026-12-06)
 
 ### Hinzugefügt

@@ -12,6 +12,8 @@ import { APP_CONFIG, type AppConfig } from './config.js';
 import { ContactsController } from './contacts/contacts.controller.js';
 import { ContactsService } from './contacts/contacts.service.js';
 import { PlatformDb, TenantDb } from './db/db.service.js';
+import { AssetsController } from './assets/assets.controller.js';
+import { AssetsService } from './assets/assets.service.js';
 import { HealthController } from './health.controller.js';
 import { ProjectsController } from './projects/projects.controller.js';
 import { ProjectsService } from './projects/projects.service.js';
@@ -47,6 +49,7 @@ export class AppModule {
         ContactsController,
         ProjectsController,
         TimeController,
+        AssetsController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -61,6 +64,7 @@ export class AppModule {
         ContactsService,
         ProjectsService,
         TimeService,
+        AssetsService,
         // Reihenfolge: zuerst Rate Limit, danach Zugriffskontrolle.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AccessGuard },

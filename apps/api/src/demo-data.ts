@@ -24,6 +24,18 @@ interface DemoTenant {
     /** Eigene Zeit: E-Mail, Tage vor heute, Minuten, Status. */
     time: Array<{ email: string; daysAgo: number; minutes: number; description: string; status: 'draft' | 'submitted' | 'approved' }>;
   }>;
+  /** Anlagen in Reihenfolge; `parent` verweist auf die Nummer einer vorher definierten Anlage. */
+  assets?: Array<{
+    number: string;
+    name: string;
+    type: 'substation' | 'transformer_station' | 'transformer' | 'switchgear' | 'cable' | 'pv_plant';
+    parent?: string;
+    status?: 'planned' | 'in_operation' | 'out_of_service';
+    city?: string;
+    latitude?: number;
+    longitude?: number;
+    manufacturer?: string;
+  }>;
 }
 
 const DEMO_TENANTS: DemoTenant[] = [
@@ -98,6 +110,43 @@ const DEMO_TENANTS: DemoTenant[] = [
           },
         ],
       },
+    ],
+    // Erfundene Anlagen und Koordinaten (Raum Bern, gerundet), keine realen Netzdaten.
+    assets: [
+      { number: 'UW-01', name: 'Unterwerk Musterdorf (Demo)', type: 'substation', city: 'Musterdorf', latitude: 46.95, longitude: 7.44 },
+      {
+        number: 'UW-01.SA1',
+        name: 'Schaltanlage 16 kV (Demo)',
+        type: 'switchgear',
+        parent: 'UW-01',
+        manufacturer: 'Beispiel Schaltbau AG',
+      },
+      {
+        number: 'TS-101',
+        name: 'Trafostation Dorfplatz (Demo)',
+        type: 'transformer_station',
+        parent: 'UW-01',
+        city: 'Musterdorf',
+        latitude: 46.951,
+        longitude: 7.442,
+      },
+      {
+        number: 'TS-101.T1',
+        name: 'Transformator T1 630 kVA (Demo)',
+        type: 'transformer',
+        parent: 'TS-101',
+        manufacturer: 'Beispiel Trafo GmbH',
+      },
+      {
+        number: 'TS-102',
+        name: 'Trafostation Schulhaus (Demo)',
+        type: 'transformer_station',
+        parent: 'UW-01',
+        status: 'planned',
+        city: 'Musterdorf',
+      },
+      { number: 'KA-2001', name: 'Kabel Dorfplatz–Schulhaus (Demo)', type: 'cable', parent: 'TS-101' },
+      { number: 'PV-01', name: 'PV-Anlage Werkhof (Demo)', type: 'pv_plant', city: 'Musterdorf', latitude: 46.948, longitude: 7.437 },
     ],
   },
   {
@@ -215,6 +264,25 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
             },
           });
         }
+      }
+      const assetIds = new Map<string, string>();
+      for (const asset of demo.assets ?? []) {
+        const created = await tx.asset.create({
+          data: {
+            tenantId: tenant.id,
+            number: asset.number,
+            name: asset.name,
+            type: asset.type,
+            status: asset.status ?? 'in_operation',
+            parentId: asset.parent ? assetIds.get(asset.parent)! : null,
+            city: asset.city ?? null,
+            latitude: asset.latitude ?? null,
+            longitude: asset.longitude ?? null,
+            manufacturer: asset.manufacturer ?? null,
+            isDemo: true,
+          },
+        });
+        assetIds.set(asset.number, created.id);
       }
       await tx.auditEvent.create({
         data: {

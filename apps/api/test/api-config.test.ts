@@ -31,7 +31,7 @@ describe('Konfigurationsversionen', () => {
     expect(state.body.current).toEqual({
       name: 'Demo Energie AG',
       brandColor: '#0F766E',
-      modules: ['contacts', 'projects', 'time'],
+      modules: ['assets', 'contacts', 'projects', 'time'],
       logoAssetId: null,
     });
   });
@@ -42,18 +42,18 @@ describe('Konfigurationsversionen', () => {
     const preview = await studio
       .post(`${base(energyId)}/config/preview`)
       .set('Origin', ORIGIN)
-      .send({ config: { ...state.current, name: 'Demo Energie AG Neu', modules: ['projects', 'time', 'assets'] } })
+      .send({ config: { ...state.current, name: 'Demo Energie AG Neu', modules: ['projects', 'time', 'maintenance'] } })
       .expect(200);
     expect(preview.body.publishable).toBe(false);
     expect(preview.body.changes).toEqual(
       expect.arrayContaining([
         { field: 'name', from: 'Demo Energie AG', to: 'Demo Energie AG Neu' },
-        { field: 'module', module: 'assets', moduleName: 'Anlagen', to: 'enabled' },
+        { field: 'module', module: 'maintenance', moduleName: 'Instandhaltung', to: 'enabled' },
         { field: 'module', module: 'contacts', moduleName: 'Kontakte', to: 'disabled' },
       ]),
     );
     expect(preview.body.problems.map((p: { module: string; reason: string }) => `${p.module}:${p.reason}`).sort()).toEqual([
-      'assets:planned',
+      'maintenance:planned',
       'projects:missing-dependencies',
     ]);
   });
@@ -122,7 +122,10 @@ describe('Konfigurationsversionen', () => {
     const prisma = ownerClient();
     const entriesBefore = await prisma.timeEntry.count({ where: { tenantId: energyId } });
     const preview = await studio.get(`${base(energyId)}/config/versions/1/preview`).expect(200);
-    expect(preview.body.changes).toEqual([{ field: 'name', from: 'Demo Energie AG (Pilot)', to: 'Demo Energie AG' }]);
+    expect(preview.body.changes).toEqual([
+      { field: 'name', from: 'Demo Energie AG (Pilot)', to: 'Demo Energie AG' },
+      { field: 'module', module: 'assets', moduleName: 'Anlagen', to: 'enabled' },
+    ]);
     await studio
       .post(`${base(energyId)}/config/versions/1/restore`)
       .set('Origin', ORIGIN)

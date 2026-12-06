@@ -64,6 +64,11 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 | POST, PATCH, DELETE | `/t/{slug}/time-entries[/{id}]` | `time.entries.own`, nur eigene Entwürfe oder zurückgewiesene Einträge |
 | POST | `/t/{slug}/time-entries/{id}/submit` | `time.entries.own`, nur eigene |
 | POST | `/t/{slug}/time-entries/{id}/approve`, `/reject` | `time.entries.approve`, nie eigene (403 `SELF_REVIEW`) |
+| GET | `/t/{slug}/assets` | `assets.read` + Modul aktiv; Filter `q`, `type`, `status`, `parent` (`root` oder ID), `sort`, Seiten |
+| GET | `/t/{slug}/assets/tree` | `assets.read`; alle Anlagen in Baumreihenfolge mit `depth` (höchstens 2000, sonst `truncated`) |
+| GET | `/t/{slug}/assets/{id}` | `assets.read`; inkl. Pfad (`ancestors`) und Unteranlagen |
+| POST, PATCH | `/t/{slug}/assets[/{id}]` | `assets.write`; 409 `ASSET_NUMBER_TAKEN`, 422 bei fremder oder unbekannter übergeordneter Anlage, Zyklus oder mehr als 8 Ebenen |
+| DELETE | `/t/{slug}/assets/{id}` | `assets.delete`; 409 `ASSET_HAS_CHILDREN` |
 
 Kontakte: Query `q` (Name, E-Mail, Ort), `type` (`person`, `company`), `sort` (`name`, `-name`, `createdAt`, `-createdAt`).
 

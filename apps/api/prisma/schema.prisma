@@ -47,6 +47,25 @@ enum TimeEntryStatus {
   rejected
 }
 
+enum AssetType {
+  substation
+  transformer_station
+  transformer
+  switchgear
+  line
+  cable
+  pv_plant
+  storage
+  other
+}
+
+enum AssetStatus {
+  planned
+  in_operation
+  out_of_service
+  decommissioned
+}
+
 enum AuditScope {
   platform
   tenant
@@ -112,6 +131,7 @@ model Tenant {
   projects       Project[]
   timeEntries    TimeEntry[]
   configVersions TenantConfigVersion[]
+  assetsList     Asset[]
   assets         TenantAsset[]
 
   @@map("tenants")
@@ -301,4 +321,37 @@ model TenantAsset {
 
   @@unique([tenantId, id])
   @@map("tenant_assets")
+}
+
+/// Technische Anlage (Energy). Hierarchie nur innerhalb eines Mandanten; Zyklen verhindert ein Trigger.
+model Asset {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String      @map("tenant_id") @db.Uuid
+  tenant         Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  number         String
+  name           String
+  type           AssetType
+  status         AssetStatus @default(in_operation)
+  parentId       String?     @map("parent_id") @db.Uuid
+  parent         Asset?      @relation("AssetHierarchy", fields: [tenantId, parentId], references: [tenantId, id], onDelete: Restrict)
+  children       Asset[]     @relation("AssetHierarchy")
+  street         String?
+  postalCode     String?     @map("postal_code")
+  city           String?
+  /// WGS84 (EPSG:4326); Umstellung auf PostGIS siehe ADR 0009.
+  latitude       Decimal?    @db.Decimal(9, 6)
+  longitude      Decimal?    @db.Decimal(9, 6)
+  commissionedOn DateTime?   @map("commissioned_on") @db.Date
+  manufacturer   String?
+  model          String?
+  serialNumber   String?     @map("serial_number")
+  notes          String?
+  isDemo         Boolean     @default(false) @map("is_demo")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, parentId])
+  @@map("assets")
 }

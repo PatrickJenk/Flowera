@@ -64,8 +64,8 @@ describe('Flowera Studio', () => {
 
     const toggle = (key: string, enabled: boolean) =>
       studio.put(`/api/v1/studio/tenants/${tenantId}/modules/${key}`).set('Origin', ORIGIN).send({ enabled }).expect(204);
-    // Abhängige Module zuerst (time -> projects -> contacts)
-    for (const key of ['time', 'projects', 'contacts']) await toggle(key, false);
+    // Abhängige Module zuerst (time -> projects -> contacts), Anlagen sind unabhängig
+    for (const key of ['time', 'projects', 'contacts', 'assets']) await toggle(key, false);
     const blocked = await admin.get(`${E}/contacts`).expect(403);
     expect(blocked.body.code).toBe('MODULE_DISABLED');
     await admin.post(`${E}/contacts`).set('Origin', ORIGIN).send({ type: 'company', name: 'X' }).expect(403);
@@ -77,7 +77,7 @@ describe('Flowera Studio', () => {
     const other = await login(app, USERS.engineeringAdmin);
     await other.get(`${I}/contacts`).expect(200);
 
-    for (const key of ['contacts', 'projects', 'time']) await toggle(key, true);
+    for (const key of ['contacts', 'projects', 'time', 'assets']) await toggle(key, true);
     const after = await admin.get(`${E}/contacts`).expect(200);
     expect(after.body.total).toBe(before.body.total);
   });
@@ -86,7 +86,7 @@ describe('Flowera Studio', () => {
     const studio = await login(app, USERS.studio);
     const tenantId = await energyId(studio);
     const planned = await studio
-      .put(`/api/v1/studio/tenants/${tenantId}/modules/assets`)
+      .put(`/api/v1/studio/tenants/${tenantId}/modules/maintenance`)
       .set('Origin', ORIGIN)
       .send({ enabled: true })
       .expect(409);
@@ -155,7 +155,10 @@ describe('Rollenverwaltung im Mandanten', () => {
     const created = await admin
       .post(`${E}/roles`)
       .set('Origin', ORIGIN)
-      .send({ name: 'Personalverantwortung', permissions: ['core.members.read', 'core.members.manage', 'contacts.read', 'projects.read'] })
+      .send({
+        name: 'Personalverantwortung',
+        permissions: ['core.members.read', 'core.members.manage', 'contacts.read', 'projects.read', 'assets.read'],
+      })
       .expect(201);
     const members = (await admin.get(`${E}/members`).expect(200)).body as Array<{ id: string; email: string }>;
     const marco = members.find((m) => m.email === USERS.energyMember)!;

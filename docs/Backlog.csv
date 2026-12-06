@@ -8,7 +8,7 @@ F06;P0;Modulzugriff;"Deaktivierte Module API und UI gesperrt; Daten bleiben";Umg
 F07;P1;Kontakte;CRUD mit Mandantentests;Umgesetzt, Review offen
 F08;P1;Projekte;Kontaktbezug und Status validiert;Umgesetzt, Review offen
 F09;P1;Zeiterfassung;Projektbezug, Dauer und Freigabe validiert;Umgesetzt, Review offen
-F10;P1;Anlagen;Hierarchie und Standort mit Mandantentests;Offen
+F10;P1;Anlagen;Hierarchie und Standort mit Mandantentests;Umgesetzt
 F11;P1;Wartung;Auftrag, Fälligkeit, Status und Audit;Offen
 F12;P0;Security und Restore;Isolation E2E, Scan und Restore protokolliert;Teilweise
 F13;P2;Website;Erst nach Pilotfreigabe;Offen

@@ -233,6 +233,72 @@ describe('Projekte und Zeiterfassung (flowera_app)', () => {
   });
 });
 
+describe('Anlagen (flowera_app)', () => {
+  const insertAsset = (c: pg.PoolClient, tenantId: string, number: string, parentId: string | null, extra = '') =>
+    c.query(
+      `INSERT INTO assets (tenant_id, number, name, type, parent_id, updated_at${extra ? ', latitude, longitude' : ''})
+       VALUES ($1, $2, 'Test', 'other', $3, now()${extra}) RETURNING id`,
+      [tenantId, number, parentId],
+    );
+  const assetId = (tenantId: string, number: string) =>
+    asTenant(tenantId, (c) => c.query('SELECT id FROM assets WHERE number = $1', [number])).then((r) => r.rows[0]?.id as string);
+
+  it('sieht nur Anlagen des eigenen Mandanten', async () => {
+    const { rows } = await asTenant(ids.energy, (c) => c.query('SELECT DISTINCT tenant_id FROM assets'));
+    expect(rows.map((r) => r.tenant_id)).toEqual([ids.energy]);
+    expect((await appPool.query('SELECT count(*)::int AS n FROM assets')).rows[0].n).toBe(0);
+    const foreign = asTenant(ids.energy, (c) => insertAsset(c, ids.engineering, 'X-1', null));
+    expect(await pgCode(foreign)).toBe('42501');
+  });
+
+  it('verhindert übergeordnete Anlagen aus fremden Mandanten', async () => {
+    const engineeringRoot = await asTenant(ids.engineering, (c) => insertAsset(c, ids.engineering, 'ING-1', null)).then(
+      (r) => r.rows[0].id as string,
+    );
+    const cross = asTenant(ids.energy, (c) => insertAsset(c, ids.energy, 'X-2', engineeringRoot));
+    expect(await pgCode(cross)).toBe('23503');
+  });
+
+  it('verhindert Zyklen und zu tiefe Hierarchien per Trigger, auch für die Eigentümerrolle', async () => {
+    const root = await assetId(ids.energy, 'UW-01');
+    const grandchild = await assetId(ids.energy, 'TS-101.T1');
+    const cycle = asTenant(ids.energy, (c) => c.query('UPDATE assets SET parent_id = $1 WHERE id = $2', [grandchild, root]));
+    expect(await pgCode(cycle)).toBe('23514');
+    const self = asTenant(ids.energy, (c) => c.query('UPDATE assets SET parent_id = id WHERE id = $1', [root]));
+    expect(await pgCode(self)).toBe('23514');
+    // Kette mit 8 Ebenen ist erlaubt, die 9. Ebene nicht.
+    const deep = asTenant(ids.energy, async (c) => {
+      let parent: string | null = null;
+      for (let level = 1; level <= 9; level++) {
+        const res: pg.QueryResult = await insertAsset(c, ids.energy, `DEEP-${level}`, parent);
+        parent = res.rows[0].id as string;
+      }
+    });
+    expect(await pgCode(deep)).toBe('23514');
+    const eight = asTenant(ids.energy, async (c) => {
+      let parent: string | null = null;
+      for (let level = 1; level <= 8; level++) {
+        const res: pg.QueryResult = await insertAsset(c, ids.energy, `OK-${level}`, parent);
+        parent = res.rows[0].id as string;
+      }
+    });
+    expect(await pgCode(eight)).toBe('ok');
+    const prisma = ownerClient();
+    try {
+      await expect(prisma.asset.update({ where: { id: root }, data: { parentId: grandchild } })).rejects.toThrow();
+    } finally {
+      await prisma.$disconnect();
+    }
+  });
+
+  it('prüft Koordinaten und Nummernformat', async () => {
+    expect(await pgCode(asTenant(ids.energy, (c) => insertAsset(c, ids.energy, 'GEO-1', null, ', 91, 7')))).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertAsset(c, ids.energy, 'GEO-2', null, ', 46.9, NULL')))).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertAsset(c, ids.energy, ' bad', null)))).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertAsset(c, ids.energy, 'GEO-3', null, ', 46.9, 7.4')))).toBe('ok');
+  });
+});
+
 describe('Konfigurationsversionen und Dateien', () => {
   it('Versionen sind unveränderlich und für die Datenebene unsichtbar', async () => {
     const { rows } = await platformPool.query('SELECT count(*)::int AS n FROM tenant_config_versions');
@@ -272,7 +338,7 @@ describe('Konfigurationsversionen und Dateien', () => {
 
 describe('Kontrollebene (flowera_platform)', () => {
   it('hat keinen Zugriff auf Fachdaten', async () => {
-    for (const table of ['contacts', 'projects', 'time_entries']) {
+    for (const table of ['contacts', 'projects', 'time_entries', 'assets']) {
       expect(await pgCode(platformPool.query(`SELECT * FROM ${table}`))).toBe('42501');
     }
   });
