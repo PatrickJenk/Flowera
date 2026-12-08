@@ -1,6 +1,6 @@
 import { MAINTENANCE_TYPE_LABELS, type MaintenanceOrder, type Paginated } from '@flowera/contracts';
 import { Badge, Card, EmptyState, Input, PageHeader, Select, Table, Td, Th, buttonClass } from '@flowera/ui';
-import { Download, Plus, Search, Wrench } from 'lucide-react';
+import { CalendarClock, Download, Plus, Search, Wrench } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorPage } from '@/components/error-page';
@@ -64,12 +64,18 @@ export default async function MaintenancePage({
         title="Instandhaltung"
         description="Inspektionen, Wartungen und Störungen an Anlagen mit Fälligkeit und Zuständigkeit."
         actions={
-          canWrite && (
-            <Link href={`${base}/neu`} className={buttonClass('primary')}>
-              <Plus className="size-4" aria-hidden />
-              Neuer Auftrag
+          <span className="flex flex-wrap gap-2">
+            <Link href={`${base}/plaene`} className={buttonClass('secondary')}>
+              <CalendarClock className="size-4" aria-hidden />
+              Wartungspläne
             </Link>
-          )
+            {canWrite && (
+              <Link href={`${base}/neu`} className={buttonClass('primary')}>
+                <Plus className="size-4" aria-hidden />
+                Neuer Auftrag
+              </Link>
+            )}
+          </span>
         }
       />
       <Card>

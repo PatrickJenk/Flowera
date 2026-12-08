@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-08, Meilenstein 7 (Aufgaben). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
+Stand: 2026-12-08, Meilenstein 8 (Wartungspläne). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
 
 ## Umgesetzt und getestet
 
@@ -24,12 +24,13 @@ Stand: 2026-12-08, Meilenstein 7 (Aufgaben). Repository: GitHub `PatrickJenk/Flo
 | Lokale Sicherung und Wiederherstellung mit Prüfprotokoll | fertig (lokal), Betrieb offen |
 | CSV-Export Zeiterfassung und Instandhaltung | fertig |
 | Modul Aufgaben (Zuständigkeit, Fälligkeit, Projektbezug, Dashboard, Projektkarte) | fertig (MVP) |
+| Wiederkehrende Wartungspläne mit automatischer Auftragserzeugung (Hintergrundjob) | fertig (MVP) |
 | Audit Log (Plattform und Mandant) | fertig |
 | Design System (Tokens, Komponenten, Logos, responsiv, WCAG AA geprüft) | Grundlage fertig |
 
 ## Nicht umgesetzt (bewusst)
 
-- Instandhaltung: keine Wartungspläne, kein Material, keine Kosten, keine Zeitbuchung auf Aufträge (ADR 0010)
+- Instandhaltung: kein Material, keine Kosten, keine Zeitbuchung auf Aufträge (ADR 0010), keine Pläne pro Anlagentyp (ADR 0013)
 - Anlagen: keine Karte, kein PostGIS, keine Fachkataloge (ADR 0009)
 - Storno freigegebener Zeiten, Nummernkreise
 - Aufgaben: keine Benachrichtigungen, Unteraufgaben, Kommentare oder Anhänge (ADR 0012)

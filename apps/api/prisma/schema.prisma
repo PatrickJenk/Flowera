@@ -133,6 +133,7 @@ model Tenant {
   configVersions    TenantConfigVersion[]
   assetsList        Asset[]
   maintenanceOrders MaintenanceOrder[]
+  maintenancePlans  MaintenancePlan[]
   tasks             Task[]
   assets            TenantAsset[]
 
@@ -177,6 +178,7 @@ model Membership {
   assignedTasks   Task[]             @relation("TaskAssignee")
   createdTasks    Task[]             @relation("TaskCreator")
   completedTasks  Task[]             @relation("TaskCompleter")
+  assignedPlans   MaintenancePlan[]  @relation("MaintenancePlanAssignee")
 
   @@unique([tenantId, userId])
   @@index([userId])
@@ -344,6 +346,7 @@ model Asset {
   parent            Asset?             @relation("AssetHierarchy", fields: [tenantId, parentId], references: [tenantId, id], onDelete: Restrict)
   children          Asset[]            @relation("AssetHierarchy")
   maintenanceOrders MaintenanceOrder[]
+  maintenancePlans  MaintenancePlan[]
   street            String?
   postalCode        String?            @map("postal_code")
   city              String?
@@ -408,6 +411,9 @@ model MaintenanceOrder {
   completedById String?             @map("completed_by_id") @db.Uuid
   completedBy   Membership?         @relation("MaintenanceCompleter", fields: [tenantId, completedById], references: [tenantId, userId], onDelete: Restrict)
   resultNote    String?             @map("result_note")
+  /// Wartungsplan, aus dem der Auftrag erzeugt wurde.
+  planId        String?             @map("plan_id") @db.Uuid
+  plan          MaintenancePlan?    @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict)
   isDemo        Boolean             @default(false) @map("is_demo")
   createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -417,6 +423,7 @@ model MaintenanceOrder {
   @@index([tenantId, status, dueDate])
   @@index([tenantId, assetId])
   @@index([tenantId, assigneeId])
+  @@index([tenantId, planId])
   @@map("maintenance_orders")
 }
 
@@ -460,4 +467,41 @@ model Task {
   @@index([tenantId, assigneeId, status])
   @@index([tenantId, projectId])
   @@map("tasks")
+}
+
+enum MaintenanceIntervalUnit {
+  week
+  month
+  year
+}
+
+/// Wiederkehrender Wartungsplan (Meilenstein 8). Fälligkeiten werden ab start_date berechnet.
+model MaintenancePlan {
+  id            String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String                  @map("tenant_id") @db.Uuid
+  tenant        Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  type          MaintenanceType
+  priority      MaintenancePriority     @default(normal)
+  assetId       String                  @map("asset_id") @db.Uuid
+  asset         Asset                   @relation(fields: [tenantId, assetId], references: [tenantId, id], onDelete: Restrict)
+  assigneeId    String?                 @map("assignee_id") @db.Uuid
+  assignee      Membership?             @relation("MaintenancePlanAssignee", fields: [tenantId, assigneeId], references: [tenantId, userId], onDelete: Restrict)
+  intervalValue Int                     @map("interval_value")
+  intervalUnit  MaintenanceIntervalUnit @map("interval_unit")
+  startDate     DateTime                @map("start_date") @db.Date
+  leadDays      Int                     @default(14) @map("lead_days")
+  /// Nächste Fälligkeit ohne erzeugten Auftrag.
+  nextDueDate   DateTime                @map("next_due_date") @db.Date
+  active        Boolean                 @default(true)
+  isDemo        Boolean                 @default(false) @map("is_demo")
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  orders        MaintenanceOrder[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, active, nextDueDate])
+  @@index([tenantId, assetId])
+  @@map("maintenance_plans")
 }

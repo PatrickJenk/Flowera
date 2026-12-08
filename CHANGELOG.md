@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0 · Meilenstein 8 Wartungspläne (2026-12-08)
+
+### Hinzugefügt
+- **Wiederkehrende Wartungspläne** in der Instandhaltung:
+  - Intervall in Wochen, Monaten oder Jahren, erste Fälligkeit, Vorlauf in Tagen, zuständige Person, aktiv oder pausiert
+  - kalendertreue Termine ab der ersten Fälligkeit (Monatsende und Schaltjahr)
+  - höchstens ein offener Auftrag pro Plan; verpasste Termine werden übersprungen und im Audit gezählt
+- Hintergrundjob im API-Prozess, stündlich (`MAINTENANCE_SCHEDULER_MINUTES`, 0 = aus); Schaltflächen «Fällige Pläne jetzt prüfen» und «Auftrag jetzt erzeugen»
+- Seiten «Wartungspläne», «Neuer Wartungsplan» und Plandetail mit den erzeugten Aufträgen; Auftrag zeigt seinen Plan; Anlage bietet «Wartungsplan erfassen»
+- Migration `0008_maintenance_plans`: RLS, Prüfregeln, eindeutiger Teilindex «ein offener Auftrag pro Plan», Planbezug unveränderlich (Trigger)
+- Demodaten: vier Pläne für die Demo Energie AG, einer davon pausiert
+- ADR 0013, docs/Meilenstein_8.md
+- Tests: 5 API-Tests, 2 RLS-Tests, 3 Contract-Tests, 2 Browsertests
+
+### Geändert
+- Anlagen mit Wartungsplänen können nicht gelöscht werden (409 `ASSET_HAS_PLANS`).
+- Der Sicherungstest liest den erwarteten Migrationsstand aus dem Migrationsordner.
+
 ## 0.7.0 · Meilenstein 7 Aufgaben (2026-12-08)
 
 ### Hinzugefügt

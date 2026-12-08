@@ -20,7 +20,7 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 
 ## Weitere Punkte aus Meilenstein 5
 
-- Wiederkehrende Wartungspläne (Intervalle je Anlagentyp) mit automatischer Auftragserzeugung
+- ~~Wiederkehrende Wartungspläne mit automatischer Auftragserzeugung~~ (Meilenstein 8, je Anlage; Pläne je Anlagentyp offen)
 - Zeitbuchung, Material und Kosten auf Aufträge
 - Protokollierter Import historischer Aufträge
 - Verweis eines Korrekturauftrags auf einen erledigten Auftrag

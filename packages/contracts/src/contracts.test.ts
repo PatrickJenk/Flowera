@@ -6,7 +6,12 @@ import {
   createProjectSchema,
   createTenantSchema,
   createTimeEntrySchema,
+  addDaysIso,
+  createMaintenancePlanSchema,
+  formatInterval,
   formatMinutes,
+  nextOccurrenceAfter,
+  occurrence,
   parseDuration,
   updateProjectSchema,
 } from './index.js';
@@ -70,5 +75,44 @@ describe('Projekte und Zeiterfassung', () => {
     expect(createTimeEntrySchema.safeParse({ ...base, minutes: 1.5 }).success).toBe(false);
     expect(createTimeEntrySchema.safeParse({ ...base, date: '01.12.2026', minutes: 60 }).success).toBe(false);
     expect(createTimeEntrySchema.safeParse({ ...base, minutes: 60 }).success).toBe(true);
+  });
+});
+
+describe('Wartungspläne', () => {
+  it('rechnet Monate und Jahre ab dem Startdatum ohne Verrutschen am Monatsende', () => {
+    expect([0, 1, 2, 3].map((n) => occurrence('2026-01-31', 1, 'month', n))).toEqual([
+      '2026-01-31',
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+    expect(occurrence('2028-02-29', 1, 'year', 1)).toBe('2029-02-28');
+    expect(occurrence('2028-02-29', 1, 'year', 4)).toBe('2032-02-29');
+    expect(occurrence('2026-11-15', 3, 'month', 1)).toBe('2027-02-15');
+    expect(occurrence('2026-12-28', 2, 'week', 1)).toBe('2027-01-11');
+  });
+  it('findet die nächste Fälligkeit nach einem Datum', () => {
+    expect(nextOccurrenceAfter('2026-01-31', 1, 'month', '2026-01-31')).toBe('2026-02-28');
+    expect(nextOccurrenceAfter('2026-01-31', 1, 'month', '2026-03-01')).toBe('2026-03-31');
+    expect(nextOccurrenceAfter('2026-05-01', 1, 'year', '2026-01-01')).toBe('2026-05-01');
+    expect(addDaysIso('2026-03-01', -1)).toBe('2026-02-28');
+  });
+  it('validiert Intervall und Vorlauf und formatiert das Intervall', () => {
+    const base = {
+      title: 'X',
+      type: 'inspection',
+      assetId: '7d3c4a52-9a55-4c55-9a55-1d2f3a4b5c6d',
+      intervalUnit: 'month',
+      startDate: '2026-01-01',
+    };
+    expect(createMaintenancePlanSchema.parse({ ...base, intervalValue: '3' })).toMatchObject({
+      intervalValue: 3,
+      leadDays: 14,
+      priority: 'normal',
+    });
+    expect(createMaintenancePlanSchema.safeParse({ ...base, intervalValue: 0 }).success).toBe(false);
+    expect(createMaintenancePlanSchema.safeParse({ ...base, intervalValue: 1, leadDays: 400 }).success).toBe(false);
+    expect(formatInterval(1, 'year')).toBe('jedes Jahr');
+    expect(formatInterval(3, 'month')).toBe('alle 3 Monate');
   });
 });

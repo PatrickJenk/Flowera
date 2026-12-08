@@ -33,6 +33,8 @@ const envSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
   TRUST_PROXY: z.string().default('loopback'),
+  /** Intervall des Hintergrundjobs für Wartungspläne in Minuten; 0 schaltet ihn aus (Standard in Tests). */
+  MAINTENANCE_SCHEDULER_MINUTES: z.coerce.number().int().min(0).max(1440).optional(),
 });
 
 export interface AppConfig {
@@ -56,6 +58,8 @@ export interface AppConfig {
   rateLimitPerMinute: number;
   authRateLimitPerMinute: number;
   trustProxy: string;
+  /** 0 = aus. */
+  maintenanceSchedulerMinutes: number;
 }
 
 export class ConfigError extends Error {}
@@ -107,6 +111,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
     authRateLimitPerMinute: e.AUTH_RATE_LIMIT_PER_MINUTE,
     trustProxy: e.TRUST_PROXY,
+    maintenanceSchedulerMinutes: e.MAINTENANCE_SCHEDULER_MINUTES ?? (e.NODE_ENV === 'test' ? 0 : 60),
   };
 }
 

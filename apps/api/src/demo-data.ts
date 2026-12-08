@@ -47,6 +47,18 @@ interface DemoTenant {
     status?: 'open' | 'planned' | 'in_progress' | 'completed';
     resultNote?: string;
   }>;
+  /** Wartungspläne; Start relativ zu heute. Der Hintergrundjob erzeugt fällige Aufträge. */
+  plans?: Array<{
+    title: string;
+    asset: string;
+    type: 'inspection' | 'preventive';
+    intervalValue: number;
+    intervalUnit: 'week' | 'month' | 'year';
+    startInDays: number;
+    leadDays: number;
+    assignee?: string;
+    active?: boolean;
+  }>;
   /** Aufgaben; `project` verweist auf eine Projektnummer, Fälligkeit relativ zu heute. */
   tasks?: Array<{
     title: string;
@@ -196,6 +208,47 @@ const DEMO_TENANTS: DemoTenant[] = [
         assignee: 'marco.brunner@demo-energie.example',
         status: 'completed',
         resultNote: 'Module gereinigt, keine Schäden festgestellt.',
+      },
+    ],
+    plans: [
+      {
+        title: 'Jahresinspektion Unterwerk (Demo)',
+        asset: 'UW-01',
+        type: 'inspection',
+        intervalValue: 1,
+        intervalUnit: 'year',
+        startInDays: 20,
+        leadDays: 30,
+        assignee: 'marco.brunner@demo-energie.example',
+      },
+      {
+        title: 'Ölprobe Transformator T1 (Demo)',
+        asset: 'TS-101.T1',
+        type: 'preventive',
+        intervalValue: 6,
+        intervalUnit: 'month',
+        startInDays: 10,
+        leadDays: 14,
+      },
+      {
+        title: 'Sichtkontrolle PV-Anlage (Demo)',
+        asset: 'PV-01',
+        type: 'inspection',
+        intervalValue: 1,
+        intervalUnit: 'month',
+        startInDays: 25,
+        leadDays: 7,
+        assignee: 'marco.brunner@demo-energie.example',
+      },
+      {
+        title: 'Thermografie Schaltanlage (Demo)',
+        asset: 'UW-01.SA1',
+        type: 'inspection',
+        intervalValue: 2,
+        intervalUnit: 'year',
+        startInDays: 60,
+        leadDays: 30,
+        active: false,
       },
     ],
     tasks: [
@@ -402,6 +455,26 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
             data: { status: 'completed', completedAt: new Date(), completedById: assignee!.id, resultNote: order.resultNote ?? 'Erledigt' },
           });
         }
+      }
+      for (const plan of demo.plans ?? []) {
+        const assignee = plan.assignee ? await tx.user.findUniqueOrThrow({ where: { email: plan.assignee } }) : null;
+        const start = toDbDate(addDays(todayInZurich(), plan.startInDays));
+        await tx.maintenancePlan.create({
+          data: {
+            tenantId: tenant.id,
+            title: plan.title,
+            type: plan.type,
+            assetId: assetIds.get(plan.asset)!,
+            assigneeId: assignee?.id ?? null,
+            intervalValue: plan.intervalValue,
+            intervalUnit: plan.intervalUnit,
+            startDate: start,
+            nextDueDate: start,
+            leadDays: plan.leadDays,
+            active: plan.active ?? true,
+            isDemo: true,
+          },
+        });
       }
       const projectIds = new Map(
         (await tx.project.findMany({ where: { tenantId: tenant.id }, select: { id: true, number: true } })).map((p) => [p.number, p.id]),

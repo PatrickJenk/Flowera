@@ -34,6 +34,26 @@ export class AuditService {
     });
   }
 
+  /**
+   * Mandanten-Audit ausserhalb einer Anfrage mit Mandantenkontext, z. B. Wartungspläne.
+   * Ohne `userId` gilt das Ereignis als automatischer Vorgang (keine Person).
+   */
+  async tenantSystem(tx: Tx, actor: { tenantId: string; requestId: string; userId?: string }, input: AuditInput): Promise<void> {
+    await tx.auditEvent.create({
+      data: {
+        scope: 'tenant',
+        tenantId: actor.tenantId,
+        actorUserId: actor.userId ?? null,
+        requestId: actor.requestId,
+        action: input.action,
+        objectType: input.objectType,
+        objectId: input.objectId ?? null,
+        result: input.result ?? 'success',
+        metadata: input.metadata ?? {},
+      },
+    });
+  }
+
   /** Plattform-Audit (Studio, Anmeldung, verweigerte Zugriffe). */
   async platformEvent(
     ctx: Pick<FloweraRequestContext, 'requestId'> & { user?: { id: string } },

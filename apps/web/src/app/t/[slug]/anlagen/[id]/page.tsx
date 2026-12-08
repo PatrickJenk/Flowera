@@ -139,6 +139,12 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ sl
                     Auftrag erfassen
                   </Link>
                 )}
+                {canCreateOrder && (
+                  <Link href={`/t/${slug}/instandhaltung/plaene/neu?anlage=${asset.id}`} className={buttonClass('secondary', 'sm')}>
+                    <Plus className="size-4" aria-hidden />
+                    Wartungsplan erfassen
+                  </Link>
+                )}
               </div>
             </Card>
           )}

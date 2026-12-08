@@ -108,6 +108,14 @@ export default async function MaintenanceOrderPage({ params }: { params: Promise
               </p>
             )}
           </Card>
+          {order.plan && (
+            <Card title="Wartungsplan">
+              <Link href={`${base}/plaene/${order.plan.id}`} className="text-sm text-ink underline-offset-2 hover:underline">
+                {order.plan.title}
+              </Link>
+              <p className="mt-1 text-xs text-muted">Dieser Auftrag wurde aus dem Plan erzeugt.</p>
+            </Card>
+          )}
           {canDelete && (
             <Card title="Löschen">
               <DeleteButton

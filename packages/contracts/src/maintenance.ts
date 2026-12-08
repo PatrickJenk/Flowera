@@ -121,6 +121,8 @@ export interface MaintenanceOrder {
   completedAt: string | null;
   completedBy: { userId: string; displayName: string } | null;
   resultNote: string | null;
+  /** Wartungsplan, aus dem der Auftrag erzeugt wurde. */
+  plan: { id: string; title: string } | null;
   isDemo: boolean;
   createdAt: string;
   updatedAt: string;

@@ -371,6 +371,63 @@ describe('Instandhaltung (flowera_app)', () => {
   });
 });
 
+describe('Wartungspläne (flowera_app)', () => {
+  const insertPlan = (c: pg.PoolClient, tenantId: string, assetId: string, interval = 1) =>
+    c.query(
+      `INSERT INTO maintenance_plans (tenant_id, title, type, asset_id, interval_value, interval_unit, start_date, next_due_date, updated_at)
+       VALUES ($1, 'Plan', 'inspection', $2, $3, 'month', current_date, current_date, now()) RETURNING id`,
+      [tenantId, assetId, interval],
+    );
+  const insertPlanOrder = (c: pg.PoolClient, tenantId: string, assetId: string, planId: string, sequence: number) =>
+    c.query(
+      `INSERT INTO maintenance_orders (tenant_id, sequence, title, type, asset_id, plan_id, due_date, updated_at)
+       VALUES ($1, $2, 'Aus Plan', 'inspection', $3, $4, current_date, now()) RETURNING id`,
+      [tenantId, sequence, assetId, planId],
+    );
+  const firstAsset = (tenantId: string) =>
+    asTenant(tenantId, (c) => c.query('SELECT id FROM assets ORDER BY number LIMIT 1')).then((r) => r.rows[0].id as string);
+
+  it('trennt Pläne nach Mandant und prüft Intervall', async () => {
+    const asset = await firstAsset(ids.energy);
+    const { rows } = await asTenant(ids.energy, (c) => c.query('SELECT DISTINCT tenant_id FROM maintenance_plans'));
+    expect(rows.map((r) => r.tenant_id)).toEqual([ids.energy]);
+    expect((await appPool.query('SELECT count(*)::int AS n FROM maintenance_plans')).rows[0].n).toBe(0);
+    expect(await pgCode(asTenant(ids.energy, (c) => insertPlan(c, ids.engineering, asset)))).toBe('42501');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertPlan(c, ids.energy, asset, 0)))).toBe('23514');
+    // Plan eines anderen Mandanten kann nicht referenziert werden
+    const engineeringAsset = await asTenant(ids.engineering, (c) =>
+      c.query("INSERT INTO assets (tenant_id, number, name, type, updated_at) VALUES ($1, 'ING-PL', 'X', 'other', now()) RETURNING id", [
+        ids.engineering,
+      ]),
+    ).then((r) => r.rows[0].id as string);
+    const foreignPlan = await asTenant(ids.engineering, (c) => insertPlan(c, ids.engineering, engineeringAsset)).then(
+      (r) => r.rows[0].id as string,
+    );
+    expect(await pgCode(asTenant(ids.energy, (c) => insertPlanOrder(c, ids.energy, asset, foreignPlan, 3001)))).toBe('23503');
+  });
+
+  it('erlaubt höchstens einen offenen Auftrag pro Plan und hält den Planbezug fest', async () => {
+    const asset = await firstAsset(ids.energy);
+    const plan = await asTenant(ids.energy, (c) => insertPlan(c, ids.energy, asset)).then((r) => r.rows[0].id as string);
+    const order = await asTenant(ids.energy, (c) => insertPlanOrder(c, ids.energy, asset, plan, 3002)).then((r) => r.rows[0].id as string);
+    expect(await pgCode(asTenant(ids.energy, (c) => insertPlanOrder(c, ids.energy, asset, plan, 3003)))).toBe('23505');
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('UPDATE maintenance_orders SET plan_id = NULL WHERE id = $1', [order])))).toBe(
+      '23514',
+    );
+    // Nach dem Abbruch ist ein neuer Auftrag erlaubt
+    expect(
+      await pgCode(
+        asTenant(ids.energy, (c) =>
+          c.query("UPDATE maintenance_orders SET status = 'cancelled', result_note = 'x' WHERE id = $1", [order]),
+        ),
+      ),
+    ).toBe('ok');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertPlanOrder(c, ids.energy, asset, plan, 3004)))).toBe('ok');
+    // Plan mit Aufträgen ist nicht löschbar
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('DELETE FROM maintenance_plans WHERE id = $1', [plan])))).toBe('23001');
+  });
+});
+
 describe('Aufgaben (flowera_app)', () => {
   const insertTask = (c: pg.PoolClient, tenantId: string, options: { assignee?: string; project?: string } = {}) =>
     c.query(`INSERT INTO tasks (tenant_id, title, assignee_id, project_id, updated_at) VALUES ($1, 'Test', $2, $3, now()) RETURNING id`, [
@@ -442,7 +499,7 @@ describe('Konfigurationsversionen und Dateien', () => {
 
 describe('Kontrollebene (flowera_platform)', () => {
   it('hat keinen Zugriff auf Fachdaten', async () => {
-    for (const table of ['contacts', 'projects', 'time_entries', 'assets', 'maintenance_orders', 'tasks']) {
+    for (const table of ['contacts', 'projects', 'time_entries', 'assets', 'maintenance_orders', 'maintenance_plans', 'tasks']) {
       expect(await pgCode(platformPool.query(`SELECT * FROM ${table}`))).toBe('42501');
     }
   });

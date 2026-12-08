@@ -30,7 +30,9 @@ const apiEnv = {
   DATABASE_APP_URL: urls.app,
   DATABASE_PLATFORM_URL: urls.platform,
   FLOWERA_DEV_AUTH: e2e ? 'enabled' : (env.FLOWERA_DEV_AUTH ?? 'disabled'),
-  ...(e2e ? { RATE_LIMIT_PER_MINUTE: '10000', AUTH_RATE_LIMIT_PER_MINUTE: '1000' } : {}),
+  ...(env.MAINTENANCE_SCHEDULER_MINUTES ? { MAINTENANCE_SCHEDULER_MINUTES: env.MAINTENANCE_SCHEDULER_MINUTES } : {}),
+  // E2E: Wartungspläne nur auf Knopfdruck, damit Auftragsnummern in den Tests feststehen.
+  ...(e2e ? { RATE_LIMIT_PER_MINUTE: '10000', AUTH_RATE_LIMIT_PER_MINUTE: '1000', MAINTENANCE_SCHEDULER_MINUTES: '0' } : {}),
   OIDC_ISSUER: env.OIDC_ISSUER ?? '',
   OIDC_CLIENT_ID: env.OIDC_CLIENT_ID ?? '',
   OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET ?? '',

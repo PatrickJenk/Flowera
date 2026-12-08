@@ -34,6 +34,7 @@ const include = {
   asset: { select: { id: true, number: true, name: true, type: true } },
   assignee: person,
   completedBy: person,
+  plan: { select: { id: true, title: true } },
 } as const;
 type OrderRow = Prisma.MaintenanceOrderGetPayload<{ include: typeof include }>;
 
@@ -59,6 +60,7 @@ function toDto(row: OrderRow, today: string): MaintenanceOrder {
     completedAt: row.completedAt?.toISOString() ?? null,
     completedBy: personDto(row.completedBy),
     resultNote: row.resultNote,
+    plan: row.plan,
     isDemo: row.isDemo,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -164,24 +166,17 @@ export class MaintenanceService {
     return this.db.run(t.id, async (tx) => {
       await assertAsset(tx, input.assetId);
       if (input.assigneeId) await assertAssignee(tx, input.assigneeId);
-      // Fortlaufende Nummer pro Mandant; die Sperre serialisiert gleichzeitiges Erfassen.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'maintenance:' + t.id}, 0))`;
-      const last = await tx.maintenanceOrder.aggregate({ _max: { sequence: true } });
-      const row = await tx.maintenanceOrder.create({
-        data: {
-          tenantId: t.id,
-          sequence: (last._max.sequence ?? 0) + 1,
-          title: input.title,
-          description: input.description ?? null,
-          type: input.type,
-          priority: input.priority,
-          status: input.status,
-          assetId: input.assetId,
-          assigneeId: input.assigneeId ?? null,
-          dueDate: toDbDate(input.dueDate),
-        },
-        include,
+      const created = await insertOrder(tx, t.id, {
+        title: input.title,
+        description: input.description ?? null,
+        type: input.type,
+        priority: input.priority,
+        status: input.status,
+        assetId: input.assetId,
+        assigneeId: input.assigneeId ?? null,
+        dueDate: toDbDate(input.dueDate),
       });
+      const row = await tx.maintenanceOrder.findUniqueOrThrow({ where: { id: created.id }, include });
       await this.audit.tenant(tx, ctx, {
         action: 'maintenance.create',
         objectType: 'maintenance_order',
@@ -261,6 +256,23 @@ export class MaintenanceService {
       });
     });
   }
+}
+
+/**
+ * Legt einen Auftrag mit der nächsten fortlaufenden Nummer des Mandanten an.
+ * Die Advisory-Sperre serialisiert gleichzeitiges Erfassen (auch durch Wartungspläne).
+ */
+export async function insertOrder(
+  tx: Tx,
+  tenantId: string,
+  data: Omit<Prisma.MaintenanceOrderUncheckedCreateInput, 'tenantId' | 'sequence'>,
+): Promise<{ id: string; sequence: number; status: MaintenanceStatus; dueDate: Date }> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${'maintenance:' + tenantId}, 0))`;
+  const last = await tx.maintenanceOrder.aggregate({ _max: { sequence: true } });
+  return tx.maintenanceOrder.create({
+    data: { ...data, tenantId, sequence: (last._max.sequence ?? 0) + 1 },
+    select: { id: true, sequence: true, status: true, dueDate: true },
+  });
 }
 
 /** Filter und Sortierung für Liste und Export. */

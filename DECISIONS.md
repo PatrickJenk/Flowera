@@ -15,6 +15,7 @@
 | [0010](docs/adr/0010-instandhaltungsauftraege.md) | Instandhaltungsaufträge: Statusablauf, Nummern und Unveränderlichkeit | angenommen |
 | [0011](docs/adr/0011-sicherung-und-wiederherstellung.md) | Sicherung und Wiederherstellung (lokal) und CSV-Exporte | angenommen |
 | [0012](docs/adr/0012-aufgaben.md) | Aufgaben: einfacher Status, Projektbezug und Modulabhängigkeit | angenommen |
+| [0013](docs/adr/0013-wartungsplaene.md) | Wiederkehrende Wartungspläne und Hintergrundjob | angenommen |
 
 ## Offene Entscheidungen
 

@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -46,10 +47,25 @@ async function query<T extends pg.QueryResultRow>(connectionString: string, sql:
 describe('Sicherung und Wiederherstellung (F12, ADR 0011)', () => {
   it('stellt alle Tabellen identisch wieder her und protokolliert das Ergebnis', async () => {
     const manifest = await createBackup(source, dir);
-    expect(manifest.migrations.at(-1)).toMatch(/tasks/);
+    const latest = readdirSync(new URL('../prisma/migrations/', import.meta.url), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name)
+      .sort()
+      .at(-1);
+    expect(manifest.migrations.at(-1)).toBe(latest);
     const rows = Object.fromEntries(manifest.tables.map((t) => [t.name, t.rows]));
     expect(rows).toMatchObject({ tenant_assets: 1 });
-    for (const table of ['tenants', 'users', 'contacts', 'assets', 'maintenance_orders', 'tasks', 'time_entries', 'audit_events']) {
+    for (const table of [
+      'tenants',
+      'users',
+      'contacts',
+      'assets',
+      'maintenance_orders',
+      'maintenance_plans',
+      'tasks',
+      'time_entries',
+      'audit_events',
+    ]) {
       expect(rows[table], table).toBeGreaterThan(0);
     }
 

@@ -201,7 +201,7 @@ export class AssetsService {
     await this.db.run(tenantOf(ctx).id, async (tx) => {
       const existing = await tx.asset.findUnique({
         where: { id },
-        include: { _count: { select: { children: true, maintenanceOrders: true } } },
+        include: { _count: { select: { children: true, maintenanceOrders: true, maintenancePlans: true } } },
       });
       if (!existing) throw notFound('Anlage nicht gefunden');
       if (existing._count.children > 0) {
@@ -210,6 +210,9 @@ export class AssetsService {
       // Auch bei deaktiviertem Modul Instandhaltung: Aufträge bleiben als Nachweis erhalten.
       if (existing._count.maintenanceOrders > 0) {
         throw conflict('ASSET_HAS_ORDERS', 'Für diese Anlage bestehen Instandhaltungsaufträge. Sie kann nicht gelöscht werden.');
+      }
+      if (existing._count.maintenancePlans > 0) {
+        throw conflict('ASSET_HAS_PLANS', 'Für diese Anlage bestehen Wartungspläne. Bitte zuerst die Pläne löschen.');
       }
       await tx.asset.delete({ where: { id } });
       await this.audit.tenant(tx, ctx, { action: 'asset.delete', objectType: 'asset', objectId: id });
