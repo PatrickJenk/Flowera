@@ -1,0 +1,74 @@
+# Vorlage für den Betrieb mit Containern (ADR 0014). Nicht lokal ausgeführt (kein Docker auf dem
+# Entwicklungsrechner); die Images werden in der CI gebaut. Vor dem Einsatz: Hosting-Entscheid,
+# TLS-Proxy vor «web», echte OIDC-Konfiguration (Entra ID) und Geheimnisse aus einem Secret Store.
+#
+# Verwendung: Werte in einer nicht versionierten Datei (z. B. .env.prod) setzen, dann
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_SUPERUSER_PASSWORD:?}
+      POSTGRES_DB: postgres
+      TZ: UTC
+      FLOWERA_DB: flowera
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      DB_PLATFORM_PASSWORD: ${DB_PLATFORM_PASSWORD:?}
+    volumes:
+      - flowera-pgdata:/var/lib/postgresql
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      retries: 10
+    # Kein veröffentlichter Port: nur im internen Netz erreichbar.
+
+  migrate:
+    build: { context: ., target: migrate }
+    environment:
+      DATABASE_OWNER_URL: postgresql://flowera_owner:${DB_OWNER_PASSWORD:?}@db:5432/flowera
+    depends_on:
+      db: { condition: service_healthy }
+    restart: 'no'
+
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    environment:
+      WEB_ORIGIN: ${WEB_ORIGIN:?https-Adresse der Web-App}
+      DATABASE_APP_URL: postgresql://flowera_app:${DB_APP_PASSWORD:?}@db:5432/flowera
+      DATABASE_PLATFORM_URL: postgresql://flowera_platform:${DB_PLATFORM_PASSWORD:?}@db:5432/flowera
+      OIDC_ISSUER: ${OIDC_ISSUER:?}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
+      OIDC_EMAIL_VERIFIED_CLAIM: ${OIDC_EMAIL_VERIFIED_CLAIM:-xms_edov}
+      OIDC_ADMIN_REQUIRED_AMR: ${OIDC_ADMIN_REQUIRED_AMR:-mfa}
+      # Nur die Web-App spricht mit der API.
+      TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+
+  web:
+    build: { context: ., target: web }
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      # Nur lokal veröffentlicht; davor gehört ein TLS-Reverse-Proxy.
+      - '127.0.0.1:3000:3000'
+    read_only: true
+    tmpfs: [/tmp, /app/apps/web/.next/cache]
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+
+volumes:
+  flowera-pgdata:

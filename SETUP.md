@@ -59,15 +59,20 @@ Die API liest ihre Konfiguration aus Umgebungsvariablen (siehe `apps/api/src/con
 
 Der Ablauf (PKCE, state, nonce, Userinfo) ist mit einem lokal gestarteten OpenID Provider getestet (`apps/api/test/oidc.test.ts`). Ein echter Provider wurde noch nicht angebunden.
 
-## Docker Compose (Alternative, ungetestet)
+## Container (ADR 0014)
+
+`docker-compose.yml` startet nur eine Entwicklungsdatenbank (`docker compose up -d db`, in `.env` `DB_MODE=external`).
+
+`docker-compose.prod.yml` beschreibt den Betrieb: Datenbank, Migration, API und Web. Alle Passwörter und OIDC-Werte sind Pflicht:
 
 ```bash
-docker compose up -d db      # PostgreSQL 18 auf 127.0.0.1:54329
-# in .env: DB_MODE=external
-pnpm dev
+docker compose -f docker-compose.prod.yml build
+DB_SUPERUSER_PASSWORD=... DB_OWNER_PASSWORD=... DB_APP_PASSWORD=... DB_PLATFORM_PASSWORD=... \
+WEB_ORIGIN=https://flowera.example.ch OIDC_ISSUER=... OIDC_CLIENT_ID=... OIDC_CLIENT_SECRET=... \
+docker compose -f docker-compose.prod.yml up -d
 ```
 
-Docker war auf dem Entwicklungsrechner nicht installiert. Die Datei ist vorbereitet, aber nicht ausgeführt. Container für API und Web folgen in Phase «Flowera Cloud».
+Web ist nur auf `127.0.0.1:3000` erreichbar; davor gehört ein Reverse Proxy mit TLS. Auf dem Entwicklungsrechner ist Docker nicht installiert. Die Images baut GitHub Actions (ohne Push). Lokal prüft `flowera smoke:prod` dieselben Produktionsbündel ohne Docker.
 
 ## Datenbankrollen ausserhalb der lokalen Entwicklung
 

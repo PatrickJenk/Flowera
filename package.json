@@ -19,7 +19,8 @@
     "format": "prettier --write .",
     "typecheck": "pnpm build:api && pnpm --filter @flowera/api typecheck && pnpm --filter @flowera/web typecheck && tsc -p tests",
     "test": "pnpm build:api && node scripts/test.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "smoke:prod": "node scripts/prod-smoke.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

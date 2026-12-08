@@ -16,6 +16,7 @@
 | [0011](docs/adr/0011-sicherung-und-wiederherstellung.md) | Sicherung und Wiederherstellung (lokal) und CSV-Exporte | angenommen |
 | [0012](docs/adr/0012-aufgaben.md) | Aufgaben: einfacher Status, Projektbezug und Modulabhängigkeit | angenommen |
 | [0013](docs/adr/0013-wartungsplaene.md) | Wiederkehrende Wartungspläne und Hintergrundjob | angenommen |
+| [0014](docs/adr/0014-container-images.md) | Container-Images, Laufzeit-Weiterleitung und Produktions-Smoke-Test | angenommen |
 
 ## Offene Entscheidungen
 

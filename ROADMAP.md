@@ -8,7 +8,7 @@
 | 4 Energy MVP | Anlagen ✓ (Hierarchie, Standort), Instandhaltungsaufträge ✓, Wartungspläne ✓, PostGIS-Vorbereitung ✓ (ADR 0009) | **umgesetzt (Meilensteine 4 und 5)**, Review und Pilotvalidierung offen |
 | 5 Low Code | Custom Fields, Form/Workflow/Dashboard/Report/Document Builder | geplant |
 | 6 Weitere Branchen | Engineering, Handwerk, erweiterte Energy-Module, Connect, Self Service | geplant |
-| Cloud | Container, Hosting CH, Backup/Restore, Monitoring, CI/CD | geplant |
+| Cloud | Container ✓ (Images, Compose, ADR 0014), Hosting CH, Backup/Restore, Monitoring, CI/CD | Images vorbereitet (Meilenstein 9), Rest geplant |
 
 Regulatorische Berechnungen (Netzkosten, Tarife, ElCom), Energieabrechnung, Metering und Netzsteuerung erst nach fachlicher Validierung. Die Unternehmenswebsite ist separat und erst nach Pilotfreigabe vorgesehen.
 
@@ -21,9 +21,10 @@ Regulatorische Berechnungen (Netzkosten, Tarife, ElCom), Energieabrechnung, Mete
 - Meilenstein 6: Sicherung, Wiederherstellung (lokal) und CSV-Exporte (2026-12-07)
 - Meilenstein 7: Aufgaben (2026-12-08)
 - Meilenstein 8: Wiederkehrende Wartungspläne (2026-12-08)
+- Meilenstein 9: Container-Images, lokal ohne Docker geprüft (2026-12-08)
 
 ## Nächste Meilensteine
-Ohne Kosten (laufend): Meilenstein 9 Docker-Images (lokal gebaut und getestet), danach die übrigen kostenlosen Punkte aus dem Backlog. Alle Kostenfreigaben (Hosting, Mailserver, Sicherung, Überwachung, Speicher) kommen gesammelt als letzter Schritt vor dem Go-live.
+Ohne Kosten (laufend): die übrigen kostenlosen Punkte aus dem Backlog, zum Beispiel Zeit auf Aufträge buchen, Anlagen-Import (CSV), globale Suche und ein lokales Testpostfach für E-Mails. Alle Kostenfreigaben (Hosting, Mailserver, Sicherung, Überwachung, Speicher) kommen gesammelt als letzter Schritt vor dem Go-live.
 
 6. Review des Energy MVP mit dem Pilotkunden, Test mit echtem Entra Mandanten
-7. Betrieb vorbereiten: Docker-Images, Backup und Restore im Betrieb (F12), Hosting in der Schweiz (Kostenfreigabe nötig)
+7. Betrieb vorbereiten: Backup und Restore im Betrieb (F12), Hosting in der Schweiz (Kostenfreigabe nötig)

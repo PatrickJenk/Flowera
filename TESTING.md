@@ -7,6 +7,7 @@
 | `pnpm test` | Unit- und Integrationstests (Vitest). Erstellt jeweils die Datenbank `flowera_test` neu und wendet die Migrationen an |
 | `pnpm test:e2e` | Browsertests (Playwright, Microsoft Edge) gegen eine frische Datenbank `flowera_e2e`, Ports 3100/4100, inkl. axe WCAG 2.1 AA |
 | `pnpm lint` / `pnpm typecheck` / `pnpm build` | Statische Prüfungen und Produktions-Build |
+| `pnpm smoke:prod` | Produktionsbündel (wie im Dockerfile) bauen und lokal prüfen: Header und CSP, `/api`-Weiterleitung, Anmeldung, Dashboard, Aufgaben und Pläne mit Mandantentrennung, statische Dateien, API ohne OIDC startet nicht |
 
 Tests verwenden ausschliesslich synthetische Daten.
 
@@ -35,6 +36,23 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `tests/e2e/wartungsplaene.spec.ts` | 2 | Planliste mit pausiertem Plan, «Fällige Pläne jetzt prüfen», Plan erfassen mit Validierung, «Auftrag jetzt erzeugen», Auftrag zeigt Plan, Plan pausieren, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/tasks.spec.ts` | 2 | Dashboard-Kachel, Ansicht «Meine», Schnellaktion «Erledigt», Erfassen mit Validierung und Projekt, Statuswechsel, Projektkarte, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/platform.spec.ts` | 9 | Login, Dashboard, Kontakte (Validierung, Erfassen, Suche), fremder Mandant per URL, Lesezugriff, Studio (Mandant erstellen, Modul sperren/aktivieren), Rollen, Benutzer, Audit, mobile Navigation; axe-Prüfung auf allen Hauptseiten |
+
+## Ergebnisse (Meilenstein 9, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `pnpm lint` | bestanden (0 Fehler, 0 Warnungen) |
+| `pnpm typecheck` | bestanden |
+| `pnpm test` | 15 Dateien, **137/137 bestanden** |
+| `pnpm build` | bestanden (Web als `standalone`) |
+| `pnpm test:e2e` | **21/21 bestanden** (Microsoft Edge), axe ohne WCAG-2.1-AA-Verstösse |
+| `pnpm smoke:prod` | **7/7 Prüfungen bestanden** |
+| `pnpm audit --prod` | keine bekannten Schwachstellen |
+| Image-Build | nicht lokal (kein Docker); läuft in GitHub Actions, Ergebnis noch nicht geprüft |
+
+Vor dem letzten Lauf schlugen Prüfungen fehl:
+- Kopiertes Standalone-Verzeichnis fand `@swc/helpers` nicht (pnpm-Verknüpfungen unter Windows sind absolut). Der Smoke-Test startet es jetzt an Ort und Stelle; das Dockerfile nutzt den hoisted Linker.
+- ESLint kannte `fetch` und `setTimeout` in `scripts/` nicht. Die Globals wurden ergänzt.
 
 ## Ergebnisse (Meilenstein 8, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
 

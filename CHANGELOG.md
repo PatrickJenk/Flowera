@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 · Meilenstein 9 Container-Images (2026-12-08)
+
+### Hinzugefügt
+- `Dockerfile` mit den Zielen `api`, `migrate` und `web` (Node 24 slim, Benutzer `node`, Healthchecks), `.dockerignore`
+- `docker-compose.prod.yml`: Datenbank mit Rollen-Init, Migration als eigener Schritt, API und Web gehärtet (`read_only`, `cap_drop`, `no-new-privileges`), Pflichtwerte für Passwörter und OIDC
+- `pnpm smoke:prod`: baut die Produktionsbündel und prüft sie lokal ohne Docker (7 Prüfungen)
+- CI: Smoke-Test und Build der drei Images ohne Push, Prüfung «nicht root»
+- ADR 0014, docs/Meilenstein_9.md
+
+### Geändert
+- Web: `output: 'standalone'`; `/api` wird zur Laufzeit über `apps/web/src/proxy.ts` an `API_INTERNAL_URL` weitergeleitet (vorher beim Build festgelegt)
+- Pakete deklarieren ihre veröffentlichten Dateien (`files`)
+
 ## 0.8.0 · Meilenstein 8 Wartungspläne (2026-12-08)
 
 ### Hinzugefügt

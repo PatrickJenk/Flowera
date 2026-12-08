@@ -20,6 +20,7 @@ Arbeitsstand Meilenstein 1. Das ist keine Compliance-Zertifizierung. **Vor einem
 | Audit | Unveränderlich (nur INSERT/SELECT), Akteur, Mandant, Aktion, Objekt, Ergebnis, Request-ID; keine Inhalte/Personendaten | `rls.test.ts`, `api-*.test.ts` |
 | Fehler | Einheitliches Format, keine Stacktraces nach aussen, Logs ohne Eingabedaten | – |
 | Secrets | Keine Secrets im Repository; `.env` lokal generiert und ignoriert | – |
+| Container | Laufzeit als Benutzer `node`, nur Produktionsabhängigkeiten, `read_only`, `cap_drop: ALL`, `no-new-privileges`; Migration mit Eigentümerrolle getrennt von API und Web; Web nur auf Loopback veröffentlicht; `/api`-Weiterleitung nur an konfiguriertes Ziel | `pnpm smoke:prod`, CI |
 | Abhängigkeiten | `pnpm audit` ohne Befund (Override für `effect` wegen GHSA-7589-6fvf-x4pw); Build-Skripte nur per Freigabe (`allowBuilds`), Telemetrie-Skript `@scarf/scarf` blockiert | – |
 
 ## Bekannte Lücken und offene Punkte
@@ -33,6 +34,7 @@ Arbeitsstand Meilenstein 1. Das ist keine Compliance-Zertifizierung. **Vor einem
 - **CSV-Exporte** prüfen Rechte und Mandant, schützen vor Formel-Injektion und werden protokolliert.
 - **TLS:** lokal HTTP. In Produktion erzwingt die Konfiguration HTTPS (`WEB_ORIGIN`). Die TLS-Terminierung erfolgt am Reverse Proxy.
 - **RLS ohne FORCE:** Die Eigentümerrolle (nur Migrationen und Seeds) umgeht RLS. Laufzeitrollen sind nachweislich keine Eigentümer.
+- **Container-Images** werden in CI gebaut, aber nicht auf Schwachstellen gescannt und nicht signiert.
 - **Kein automatisierter SAST/DAST-Scan.** CI-Vorlage enthält `pnpm audit`, wurde aber nicht ausgeführt.
 
 ## Meldung von Schwachstellen

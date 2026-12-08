@@ -38,14 +38,14 @@ Stand: 2026-12-08, Meilenstein 8 (Wartungspläne). Repository: GitHub `PatrickJe
 - Custom Fields, Form-, Workflow-, Dashboard-Builder
 - Globale Suche, Dark Mode (nur vorbereitet), Übersetzungen ausser de-CH
 - Backup und Restore im Betrieb (verschlüsselt, automatisch), Aufbewahrungsfristen, Monitoring. Lokal vorhanden (ADR 0011)
-- Docker-Images für API/Web, Deployment
+- Deployment, Registry und Hosting (Images sind vorbereitet, ADR 0014; Kostenfreigabe vor dem Go-live)
 
 ## Bekannte Risiken
 
 1. **OIDC nur gegen Test-Provider geprüft**: Entra ID ist entschieden und dokumentiert (docs/ENTRA_ID.md). Ein Test mit echtem Entra Mandanten und echten Claims steht aus
 2. **Bestehende Mandanten**: Projekte, Zeiterfassung, Aufgaben, Anlagen und Instandhaltung müssen in Studio aktiviert werden (ADR 0007). Die Demomandanten erhalten sie über `flowera db:reset --ja`
 3. **CI** ist eingerichtet, läuft aber erst nach einem Push auf GitHub. Das Ergebnis des ersten Laufs ist noch nicht geprüft
-4. **Docker Compose** ist vorbereitet, aber nicht ausgeführt
+4. **Container-Images** werden nur in CI gebaut (kein Docker lokal). Lokal geprüft sind dieselben Bündel per `pnpm smoke:prod`. Ein Lauf von `docker-compose.prod.yml` steht aus
 5. **ESLint 9** ist als «deprecated» markiert, aber nötig für die Next.js-Plugins. Upgrade, sobald die Plugins ESLint 10 unterstützen
 
 Details: [TESTING.md](TESTING.md), [SECURITY.md](SECURITY.md)

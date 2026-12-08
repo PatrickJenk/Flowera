@@ -1,6 +1,7 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
-const apiUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000';
 const isDev = process.env.NODE_ENV !== 'production';
 
 // Next.js benötigt Inline-Skripte für die Hydration; ohne Nonce daher 'unsafe-inline' (siehe SECURITY.md).
@@ -24,10 +25,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   transpilePackages: ['@flowera/ui'],
-  // Browser sprechen nur mit dem Web-Origin; die API ist intern erreichbar (gleicher Origin für Cookies).
-  async rewrites() {
-    return [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }];
-  },
+  // Eigenständiger Server für das Container-Image (apps/web/Dockerfile).
+  output: 'standalone',
+  outputFileTracingRoot: path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'),
+  // Die Weiterleitung von /api zur API liegt in src/proxy.ts: Die Adresse wird zur Laufzeit
+  // gelesen, damit dasselbe Image in jeder Umgebung läuft (rewrites würden sie beim Build festschreiben).
   async headers() {
     return [
       {

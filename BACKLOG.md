@@ -54,4 +54,4 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 - Gemeinsamer Speicher für Rate Limiting bei mehreren Instanzen
 - Internationalisierung (Textkatalog), Dark Mode aktivieren
 - Datenexport, Aufbewahrungsfristen, Backup/Restore
-- Container-Images für API und Web
+- ~~Container-Images für API und Web~~ (Meilenstein 9, ADR 0014)

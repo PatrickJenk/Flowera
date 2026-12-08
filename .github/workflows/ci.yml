@@ -1,4 +1,4 @@
-# CI Vorlage (noch nicht ausgeführt, kein Remote-Repository vorhanden).
+# CI: Prüfungen und Container-Images (nur gebaut, nie veröffentlicht; ADR 0014).
 name: CI
 on:
   push:
@@ -25,7 +25,31 @@ jobs:
       # Eingebettete PostgreSQL (embedded-postgres) startet automatisch
       - run: pnpm test
       - run: pnpm build
+      # Produktionspakete (wie in den Images) gegen eine frische Datenbank prüfen
+      - run: pnpm smoke:prod
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
         env:
           PLAYWRIGHT_CHANNEL: chromium
+
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        target: [api, migrate, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # push: false — die Images werden nur gebaut und geprüft, nicht in eine Registry geladen.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          push: false
+          load: true
+          tags: flowera-${{ matrix.target }}:ci
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+      - name: Image läuft als Nicht-Root
+        run: test "$(docker image inspect flowera-${{ matrix.target }}:ci --format '{{.Config.User}}')" = "node"
