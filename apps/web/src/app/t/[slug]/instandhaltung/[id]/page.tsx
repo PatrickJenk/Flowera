@@ -1,5 +1,12 @@
-import { MAINTENANCE_FINAL_STATUS, MAINTENANCE_PRIORITY_LABELS, MAINTENANCE_TYPE_LABELS, type MaintenanceOrder } from '@flowera/contracts';
-import { Badge, Card, PageHeader } from '@flowera/ui';
+import {
+  BOOKABLE_MAINTENANCE_STATUS,
+  MAINTENANCE_FINAL_STATUS,
+  MAINTENANCE_PRIORITY_LABELS,
+  MAINTENANCE_TYPE_LABELS,
+  type MaintenanceOrder,
+  formatMinutes,
+} from '@flowera/contracts';
+import { Badge, Card, PageHeader, buttonClass } from '@flowera/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteButton } from '@/components/delete-button';
@@ -108,6 +115,24 @@ export default async function MaintenanceOrderPage({ params }: { params: Promise
               </p>
             )}
           </Card>
+          {order.time && (
+            <Card title="Arbeitszeit">
+              <dl className="grid grid-cols-2 gap-2 text-sm">
+                <dt className="text-muted">Gebucht</dt>
+                <dd className="text-right font-mono text-ink tabular-nums">{formatMinutes(order.time.totalMinutes)} h</dd>
+                <dt className="text-muted">Davon freigegeben</dt>
+                <dd className="text-right font-mono text-ink tabular-nums">{formatMinutes(order.time.approvedMinutes)} h</dd>
+              </dl>
+              <p className="mt-1 text-xs text-muted">
+                {order.time.entryCount === 1 ? '1 Zeiteintrag' : `${order.time.entryCount} Zeiteinträge`}
+              </p>
+              {ctx.ok && can(ctx.data, 'time.entries.own') && BOOKABLE_MAINTENANCE_STATUS.includes(order.status) && (
+                <Link href={`/t/${slug}/zeiterfassung?auftrag=${order.id}`} className={buttonClass('secondary', 'sm', 'mt-3')}>
+                  Zeit buchen
+                </Link>
+              )}
+            </Card>
+          )}
           {order.plan && (
             <Card title="Wartungsplan">
               <Link href={`${base}/plaene/${order.plan.id}`} className="text-sm text-ink underline-offset-2 hover:underline">
@@ -122,7 +147,7 @@ export default async function MaintenanceOrderPage({ params }: { params: Promise
                 path={`/t/${slug}/maintenance-orders/${order.id}`}
                 redirectTo={base}
                 label="Auftrag löschen"
-                confirmText={`«${order.number} ${order.title}» wird endgültig gelöscht. Nur offene Aufträge können gelöscht werden; sonst bitte abbrechen.`}
+                confirmText={`«${order.number} ${order.title}» wird endgültig gelöscht. Nur offene Aufträge ohne gebuchte Zeit können gelöscht werden; sonst bitte abbrechen.`}
               />
             </Card>
           )}

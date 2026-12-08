@@ -17,6 +17,7 @@
 | [0012](docs/adr/0012-aufgaben.md) | Aufgaben: einfacher Status, Projektbezug und Modulabhängigkeit | angenommen |
 | [0013](docs/adr/0013-wartungsplaene.md) | Wiederkehrende Wartungspläne und Hintergrundjob | angenommen |
 | [0014](docs/adr/0014-container-images.md) | Container-Images, Laufzeit-Weiterleitung und Produktions-Smoke-Test | angenommen |
+| [0015](docs/adr/0015-zeit-auf-auftraegen.md) | Zeit auf Instandhaltungsaufträge buchen | angenommen |
 
 ## Offene Entscheidungen
 

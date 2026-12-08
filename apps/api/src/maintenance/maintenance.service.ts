@@ -154,10 +154,26 @@ export class MaintenanceService {
   }
 
   async get(ctx: FloweraRequestContext, id: string): Promise<MaintenanceOrder> {
-    return this.db.run(tenantOf(ctx).id, async (tx) => {
+    const t = tenantOf(ctx);
+    return this.db.run(t.id, async (tx) => {
       const row = await tx.maintenanceOrder.findUnique({ where: { id }, include });
       if (!row) throw notFound('Auftrag nicht gefunden');
-      return toDto(row, todayInZurich());
+      // Summen ohne Personenbezug; nur bei aktivem Modul «Zeiterfassung» (ADR 0015).
+      let time: MaintenanceOrder['time'] = null;
+      if (t.enabledModules.includes('time')) {
+        const groups = await tx.timeEntry.groupBy({
+          by: ['status'],
+          where: { maintenanceOrderId: id },
+          _sum: { minutes: true },
+          _count: true,
+        });
+        time = {
+          totalMinutes: groups.reduce((sum, g) => sum + (g._sum.minutes ?? 0), 0),
+          approvedMinutes: groups.find((g) => g.status === 'approved')?._sum.minutes ?? 0,
+          entryCount: groups.reduce((sum, g) => sum + g._count, 0),
+        };
+      }
+      return { ...toDto(row, todayInZurich()), time };
     });
   }
 
@@ -246,6 +262,9 @@ export class MaintenanceService {
       if (!existing) throw notFound('Auftrag nicht gefunden');
       if (existing.status !== 'open') {
         throw conflict('MAINTENANCE_NOT_DELETABLE', 'Nur offene Aufträge können gelöscht werden. Bitte stattdessen abbrechen.');
+      }
+      if ((await tx.timeEntry.count({ where: { maintenanceOrderId: id } })) > 0) {
+        throw conflict('ORDER_HAS_TIME', 'Auf diesen Auftrag wurde Zeit gebucht. Bitte stattdessen abbrechen.');
       }
       await tx.maintenanceOrder.delete({ where: { id } });
       await this.audit.tenant(tx, ctx, {

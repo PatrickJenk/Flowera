@@ -273,27 +273,31 @@ model Project {
 
 /// Zeiteintrag eines Mitglieds. Person und Prüfer sind Mitgliedschaften im gleichen Mandanten.
 model TimeEntry {
-  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId     String          @map("tenant_id") @db.Uuid
-  tenant       Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  projectId    String          @map("project_id") @db.Uuid
-  project      Project         @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict)
-  userId       String          @map("user_id") @db.Uuid
-  person       Membership      @relation("TimeEntryPerson", fields: [tenantId, userId], references: [tenantId, userId], onDelete: Restrict)
-  date         DateTime        @db.Date
-  minutes      Int
-  description  String
-  status       TimeEntryStatus @default(draft)
-  reviewedById String?         @map("reviewed_by_id") @db.Uuid
-  reviewer     Membership?     @relation("TimeEntryReviewer", fields: [tenantId, reviewedById], references: [tenantId, userId], onDelete: Restrict)
-  reviewedAt   DateTime?       @map("reviewed_at") @db.Timestamptz(3)
-  rejectReason String?         @map("reject_reason")
-  isDemo       Boolean         @default(false) @map("is_demo")
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String            @map("tenant_id") @db.Uuid
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Genau eines von Projekt und Instandhaltungsauftrag (CHECK time_entries_one_target, ADR 0015).
+  projectId          String?           @map("project_id") @db.Uuid
+  project            Project?          @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict)
+  maintenanceOrderId String?           @map("maintenance_order_id") @db.Uuid
+  maintenanceOrder   MaintenanceOrder? @relation(fields: [tenantId, maintenanceOrderId], references: [tenantId, id], onDelete: Restrict)
+  userId             String            @map("user_id") @db.Uuid
+  person             Membership        @relation("TimeEntryPerson", fields: [tenantId, userId], references: [tenantId, userId], onDelete: Restrict)
+  date               DateTime          @db.Date
+  minutes            Int
+  description        String
+  status             TimeEntryStatus   @default(draft)
+  reviewedById       String?           @map("reviewed_by_id") @db.Uuid
+  reviewer           Membership?       @relation("TimeEntryReviewer", fields: [tenantId, reviewedById], references: [tenantId, userId], onDelete: Restrict)
+  reviewedAt         DateTime?         @map("reviewed_at") @db.Timestamptz(3)
+  rejectReason       String?           @map("reject_reason")
+  isDemo             Boolean           @default(false) @map("is_demo")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([tenantId, userId, date])
   @@index([tenantId, projectId])
+  @@index([tenantId, maintenanceOrderId])
   @@index([tenantId, status])
   @@map("time_entries")
 }
@@ -414,6 +418,7 @@ model MaintenanceOrder {
   /// Wartungsplan, aus dem der Auftrag erzeugt wurde.
   planId        String?             @map("plan_id") @db.Uuid
   plan          MaintenancePlan?    @relation(fields: [tenantId, planId], references: [tenantId, id], onDelete: Restrict)
+  timeEntries   TimeEntry[]
   isDemo        Boolean             @default(false) @map("is_demo")
   createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)

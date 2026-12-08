@@ -21,7 +21,7 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 ## Weitere Punkte aus Meilenstein 5
 
 - ~~Wiederkehrende Wartungspläne mit automatischer Auftragserzeugung~~ (Meilenstein 8, je Anlage; Pläne je Anlagentyp offen)
-- Zeitbuchung, Material und Kosten auf Aufträge
+- ~~Zeitbuchung auf Aufträge~~ (Meilenstein 10, ADR 0015); Material und Kosten auf Aufträgen offen
 - Protokollierter Import historischer Aufträge
 - Verweis eines Korrekturauftrags auf einen erledigten Auftrag
 - Benachrichtigung bei Zuweisung und Überfälligkeit (E-Mail, nach Datenschutzprüfung)

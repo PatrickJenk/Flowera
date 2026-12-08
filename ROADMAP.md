@@ -22,9 +22,10 @@ Regulatorische Berechnungen (Netzkosten, Tarife, ElCom), Energieabrechnung, Mete
 - Meilenstein 7: Aufgaben (2026-12-08)
 - Meilenstein 8: Wiederkehrende Wartungspläne (2026-12-08)
 - Meilenstein 9: Container-Images, lokal ohne Docker geprüft (2026-12-08)
+- Meilenstein 10: Zeit auf Instandhaltungsaufträge (2026-12-08)
 
 ## Nächste Meilensteine
-Ohne Kosten (laufend): die übrigen kostenlosen Punkte aus dem Backlog, zum Beispiel Zeit auf Aufträge buchen, Anlagen-Import (CSV), globale Suche und ein lokales Testpostfach für E-Mails. Alle Kostenfreigaben (Hosting, Mailserver, Sicherung, Überwachung, Speicher) kommen gesammelt als letzter Schritt vor dem Go-live.
+Ohne Kosten (laufend): die übrigen kostenlosen Punkte aus dem Backlog, zum Beispiel Anlagen-Import (CSV), globale Suche und ein lokales Testpostfach für E-Mails. Alle Kostenfreigaben (Hosting, Mailserver, Sicherung, Überwachung, Speicher) kommen gesammelt als letzter Schritt vor dem Go-live.
 
 6. Review des Energy MVP mit dem Pilotkunden, Test mit echtem Entra Mandanten
 7. Betrieb vorbereiten: Backup und Restore im Betrieb (F12), Hosting in der Schweiz (Kostenfreigabe nötig)

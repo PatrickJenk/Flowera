@@ -43,6 +43,9 @@ export const MAINTENANCE_TRANSITIONS: Record<MaintenanceStatus, readonly Mainten
   cancelled: [],
 };
 
+/** Auf diese Aufträge kann Zeit gebucht werden; abgeschlossene bleiben buchbar (Nacherfassung), abgebrochene nicht. */
+export const BOOKABLE_MAINTENANCE_STATUS: readonly MaintenanceStatus[] = ['open', 'planned', 'in_progress', 'completed'];
+
 /** Status, die als erledigt gelten (unveränderlich). */
 export const MAINTENANCE_FINAL_STATUS: readonly MaintenanceStatus[] = ['completed', 'cancelled'];
 
@@ -123,6 +126,8 @@ export interface MaintenanceOrder {
   resultNote: string | null;
   /** Wartungsplan, aus dem der Auftrag erzeugt wurde. */
   plan: { id: string; title: string } | null;
+  /** Gebuchte Arbeitszeit (nur in der Detailansicht und bei aktivem Modul «Zeiterfassung»). */
+  time?: { totalMinutes: number; approvedMinutes: number; entryCount: number } | null;
   isDemo: boolean;
   createdAt: string;
   updatedAt: string;

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.10.0 · Meilenstein 10 Zeit auf Instandhaltungsaufträge (2026-12-08)
+
+### Hinzugefügt
+- Zeit kann auf einen **Instandhaltungsauftrag** statt auf ein Projekt gebucht werden, mit demselben Ablauf (Einreichen, Vier Augen Freigabe, Tageslimit)
+- Zeiterfassung: Auswahl «Buchen auf» (Projekt oder Instandhaltungsauftrag); Spalte «Projekt / Auftrag»
+- Auftrag: Karte «Arbeitszeit» mit gebuchten und freigegebenen Stunden, Schaltfläche «Zeit buchen»
+- CSV-Export der Zeiterfassung: Spalten «Auftragsnummer» und «Auftrag»
+- Migration `0009_time_on_orders` (nicht destruktiv): Fremdschlüssel im Mandanten, Prüfregel «genau ein Ziel»
+- Demodaten: freigegebene Zeit auf dem abgeschlossenen Auftrag «Reinigung PV-Module»
+- ADR 0015, docs/Meilenstein_10.md
+- Tests: 3 API-Tests, 1 RLS-Test, 1 Contract-Test, 2 Browsertests
+
+### Geändert
+- Aufträge mit gebuchter Zeit können nicht gelöscht werden (409 `ORDER_HAS_TIME`).
+- API: `TimeEntry.project` kann `null` sein; neu `TimeEntry.maintenanceOrder` und Filter `maintenanceOrderId`.
+
 ## 0.9.0 · Meilenstein 9 Container-Images (2026-12-08)
 
 ### Hinzugefügt

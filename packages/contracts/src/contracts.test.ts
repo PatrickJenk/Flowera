@@ -13,7 +13,9 @@ import {
   nextOccurrenceAfter,
   occurrence,
   parseDuration,
+  timeEntryTargetLabel,
   updateProjectSchema,
+  updateTimeEntrySchema,
 } from './index.js';
 
 describe('brandColorSchema', () => {
@@ -75,6 +77,19 @@ describe('Projekte und Zeiterfassung', () => {
     expect(createTimeEntrySchema.safeParse({ ...base, minutes: 1.5 }).success).toBe(false);
     expect(createTimeEntrySchema.safeParse({ ...base, date: '01.12.2026', minutes: 60 }).success).toBe(false);
     expect(createTimeEntrySchema.safeParse({ ...base, minutes: 60 }).success).toBe(true);
+  });
+
+  it('verlangt genau ein Buchungsziel: Projekt oder Auftrag', () => {
+    const id = '7d1f4c0e-0b3a-4c55-9f1e-2a3b4c5d6e7f';
+    const base = { date: '2026-12-01', minutes: 60, description: 'Montage' };
+    expect(createTimeEntrySchema.safeParse(base).success).toBe(false);
+    expect(createTimeEntrySchema.safeParse({ ...base, projectId: id, maintenanceOrderId: id }).success).toBe(false);
+    expect(createTimeEntrySchema.safeParse({ ...base, maintenanceOrderId: id }).success).toBe(true);
+    expect(updateTimeEntrySchema.safeParse({ minutes: 30 }).success).toBe(true);
+    expect(updateTimeEntrySchema.safeParse({ projectId: id, maintenanceOrderId: id }).success).toBe(false);
+    expect(timeEntryTargetLabel({ project: null, maintenanceOrder: { id, number: 'IH-000004', title: 'Inspektion' } })).toBe(
+      'IH-000004 · Inspektion',
+    );
   });
 });
 

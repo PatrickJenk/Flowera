@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  BOOKABLE_MAINTENANCE_STATUS,
   BOOKABLE_PROJECT_STATUS,
   EDITABLE_TIME_ENTRY_STATUS,
   MINUTES_PER_DAY,
@@ -9,6 +10,7 @@ import {
   type TimeEntryQuery,
   type TimeExportQuery,
   type createTimeEntrySchema,
+  formatMaintenanceNumber,
   formatMinutes,
   type rejectTimeEntrySchema,
   type updateTimeEntrySchema,
@@ -18,7 +20,7 @@ import { AuditService } from '../common/audit.service.js';
 import { CSV_MAX_ROWS, csvDate, csvDateTime, toCsv } from '../common/csv.js';
 import { fromDbDate, toDbDate, todayInZurich } from '../common/dates.js';
 import { conflict, forbidden, notFound, unprocessable } from '../common/errors.js';
-import type { FloweraRequestContext } from '../common/request-context.js';
+import type { FloweraRequestContext, TenantContext } from '../common/request-context.js';
 import { TenantDb, type Tx } from '../db/db.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { tenantCan, tenantOf } from '../tenant/tenant.service.js';
@@ -30,6 +32,7 @@ type RejectEntry = z.output<typeof rejectTimeEntrySchema>;
 const person = { select: { user: { select: { id: true, displayName: true } } } } as const;
 const include = {
   project: { select: { id: true, number: true, name: true } },
+  maintenanceOrder: { select: { id: true, sequence: true, title: true } },
   person,
   reviewer: person,
 } as const;
@@ -43,6 +46,9 @@ function toDto(row: EntryRow): TimeEntry {
     description: row.description,
     status: row.status,
     project: row.project,
+    maintenanceOrder: row.maintenanceOrder
+      ? { id: row.maintenanceOrder.id, number: formatMaintenanceNumber(row.maintenanceOrder.sequence), title: row.maintenanceOrder.title }
+      : null,
     person: { userId: row.person.user.id, displayName: row.person.user.displayName },
     reviewedBy: row.reviewer ? { userId: row.reviewer.user.id, displayName: row.reviewer.user.displayName } : null,
     reviewedAt: row.reviewedAt?.toISOString() ?? null,
@@ -77,6 +83,7 @@ export class TimeService {
       ...(query.scope === 'mine' ? { userId: ctx.user!.id } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.projectId ? { projectId: query.projectId } : {}),
+      ...('maintenanceOrderId' in query && query.maintenanceOrderId ? { maintenanceOrderId: query.maintenanceOrderId } : {}),
       ...(query.from || query.to
         ? { date: { ...(query.from ? { gte: toDbDate(query.from) } : {}), ...(query.to ? { lte: toDbDate(query.to) } : {}) } }
         : {}),
@@ -119,12 +126,27 @@ export class TimeService {
         metadata: { scope: query.scope, from: query.from, to: query.to, rows: rows.length },
       });
       const csv = toCsv(
-        ['Datum', 'Person', 'Projektnummer', 'Projekt', 'Tätigkeit', 'Dauer (h:mm)', 'Stunden', 'Status', 'Geprüft von', 'Geprüft am'],
+        [
+          'Datum',
+          'Person',
+          'Projektnummer',
+          'Projekt',
+          'Auftragsnummer',
+          'Auftrag',
+          'Tätigkeit',
+          'Dauer (h:mm)',
+          'Stunden',
+          'Status',
+          'Geprüft von',
+          'Geprüft am',
+        ],
         rows.map((e) => [
           csvDate(e.date),
           e.person.displayName,
-          e.project.number,
-          e.project.name,
+          e.project?.number ?? '',
+          e.project?.name ?? '',
+          e.maintenanceOrder?.number ?? '',
+          e.maintenanceOrder?.title ?? '',
           e.description,
           formatMinutes(e.minutes),
           (e.minutes / 60).toFixed(2),
@@ -146,14 +168,15 @@ export class TimeService {
     const t = tenantOf(ctx);
     const userId = ctx.user!.id;
     return this.db.run(t.id, async (tx) => {
-      await assertBookable(tx, input.projectId);
+      await assertTarget(tx, t, input);
       assertNotFuture(input.date);
       await assertDailyLimit(tx, t.id, userId, input.date, input.minutes);
       const row = await tx.timeEntry.create({
         data: {
           tenantId: t.id,
           userId,
-          projectId: input.projectId,
+          projectId: input.projectId ?? null,
+          maintenanceOrderId: input.maintenanceOrderId ?? null,
           date: toDbDate(input.date),
           minutes: input.minutes,
           description: input.description,
@@ -171,13 +194,17 @@ export class TimeService {
       const existing = await this.findOwnEditable(tx, ctx, id);
       const date = input.date ?? fromDbDate(existing.date);
       const minutes = input.minutes ?? existing.minutes;
-      if (input.projectId && input.projectId !== existing.projectId) await assertBookable(tx, input.projectId);
+      // Ein neues Ziel ersetzt das bisherige (Projekt oder Auftrag).
+      const retarget =
+        (input.projectId !== undefined && input.projectId !== existing.projectId) ||
+        (input.maintenanceOrderId !== undefined && input.maintenanceOrderId !== existing.maintenanceOrderId);
+      if (retarget) await assertTarget(tx, t, input);
       if (input.date) assertNotFuture(input.date);
       if (input.date || input.minutes) await assertDailyLimit(tx, t.id, existing.userId, date, minutes, id);
       const row = await tx.timeEntry.update({
         where: { id },
         data: {
-          projectId: input.projectId,
+          ...(retarget ? { projectId: input.projectId ?? null, maintenanceOrderId: input.maintenanceOrderId ?? null } : {}),
           date: input.date ? toDbDate(input.date) : undefined,
           minutes: input.minutes,
           description: input.description,
@@ -207,8 +234,8 @@ export class TimeService {
   async submit(ctx: FloweraRequestContext, id: string): Promise<TimeEntry> {
     return this.db.run(tenantOf(ctx).id, async (tx) => {
       const existing = await this.findOwnEditable(tx, ctx, id);
-      // Auf abgeschlossene Projekte darf nichts mehr eingereicht werden.
-      await assertBookable(tx, existing.projectId);
+      // Auf abgeschlossene Projekte und abgebrochene Aufträge darf nichts mehr eingereicht werden.
+      await assertTarget(tx, tenantOf(ctx), existing);
       const row = await tx.timeEntry.update({ where: { id }, data: { status: 'submitted', ...clearReview }, include });
       await this.audit.tenant(tx, ctx, { action: 'time.submit', objectType: 'time_entry', objectId: id });
       return toDto(row);
@@ -272,6 +299,24 @@ export class TimeService {
       throw conflict('TIME_ENTRY_LOCKED', 'Eingereichte oder freigegebene Zeiteinträge können nicht geändert werden');
     }
     return existing;
+  }
+}
+
+/** Buchungsziel prüfen: Projekt geplant/aktiv oder Auftrag sichtbar und nicht abgebrochen. */
+async function assertTarget(
+  tx: Tx,
+  t: TenantContext,
+  target: { projectId?: string | null; maintenanceOrderId?: string | null },
+): Promise<void> {
+  if (target.projectId) return assertBookable(tx, target.projectId);
+  if (!target.maintenanceOrderId) throw unprocessable('Projekt oder Auftrag wählen', { projectId: 'Projekt oder Auftrag wählen' });
+  // Ohne Leserecht auf Aufträge (oder bei gesperrtem Modul) wie «nicht gefunden» behandeln.
+  const order = tenantCan(t, 'maintenance.read')
+    ? await tx.maintenanceOrder.findUnique({ where: { id: target.maintenanceOrderId }, select: { status: true } })
+    : null;
+  if (!order) throw unprocessable('Auftrag nicht gefunden', { maintenanceOrderId: 'Auftrag nicht gefunden' });
+  if (!BOOKABLE_MAINTENANCE_STATUS.includes(order.status)) {
+    throw unprocessable('Auf diesen Auftrag kann keine Zeit erfasst werden', { maintenanceOrderId: 'Auftrag ist abgebrochen' });
   }
 }
 

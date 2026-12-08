@@ -428,6 +428,50 @@ describe('Wartungspläne (flowera_app)', () => {
   });
 });
 
+describe('Zeit auf Instandhaltungsaufträge (flowera_app)', () => {
+  const insertEntry = (c: pg.PoolClient, target: { project?: string; order?: string }) =>
+    c.query(
+      `INSERT INTO time_entries (tenant_id, project_id, maintenance_order_id, user_id, date, minutes, description, updated_at)
+       VALUES ($1, $2, $3, $4, current_date, 30, 'Test', now()) RETURNING id`,
+      [ids.energy, target.project ?? null, target.order ?? null, ids.energyMember],
+    );
+  const insertOrder = (tenantId: string, sequence: number) =>
+    asTenant(tenantId, async (c) => {
+      const asset =
+        (await c.query('SELECT id FROM assets ORDER BY number LIMIT 1')).rows[0]?.id ??
+        (
+          await c.query(
+            "INSERT INTO assets (tenant_id, number, name, type, updated_at) VALUES ($1, 'ZT-1', 'X', 'other', now()) RETURNING id",
+            [tenantId],
+          )
+        ).rows[0].id;
+      return c.query(
+        `INSERT INTO maintenance_orders (tenant_id, sequence, title, type, asset_id, due_date, updated_at)
+         VALUES ($1, $2, 'Zeittest', 'corrective', $3, current_date, now()) RETURNING id`,
+        [tenantId, sequence, asset],
+      );
+    }).then((r) => r.rows[0].id as string);
+
+  it('verlangt genau ein Ziel und verhindert fremde Aufträge', async () => {
+    const order = await insertOrder(ids.energy, 4001);
+    expect(await pgCode(asTenant(ids.energy, (c) => insertEntry(c, {})))).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertEntry(c, { project: ids.energyProject, order })))).toBe('23514');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertEntry(c, { order })))).toBe('ok');
+    const foreignOrder = await insertOrder(ids.engineering, 4002);
+    expect(await pgCode(asTenant(ids.energy, (c) => insertEntry(c, { order: foreignOrder })))).toBe('23503');
+    // Ziel nachträglich entfernen ist ebenfalls verboten
+    expect(
+      await pgCode(
+        asTenant(ids.energy, (c) =>
+          c.query('UPDATE time_entries SET maintenance_order_id = NULL WHERE maintenance_order_id = $1', [order]),
+        ),
+      ),
+    ).toBe('23514');
+    // Auftrag mit gebuchter Zeit ist nicht löschbar
+    expect(await pgCode(asTenant(ids.energy, (c) => c.query('DELETE FROM maintenance_orders WHERE id = $1', [order])))).toBe('23001');
+  });
+});
+
 describe('Aufgaben (flowera_app)', () => {
   const insertTask = (c: pg.PoolClient, tenantId: string, options: { assignee?: string; project?: string } = {}) =>
     c.query(`INSERT INTO tasks (tenant_id, title, assignee_id, project_id, updated_at) VALUES ($1, 'Test', $2, $3, now()) RETURNING id`, [

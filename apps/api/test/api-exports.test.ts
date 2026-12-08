@@ -49,7 +49,9 @@ describe('Export Zeiterfassung', () => {
     expect(res.headers['content-disposition']).toMatch(/^attachment; filename="zeiterfassung_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.csv"$/);
     expect(res.headers['cache-control']).toBe('no-store');
     const [header, ...rows] = lines(res.text);
-    expect(header).toBe('Datum;Person;Projektnummer;Projekt;Tätigkeit;Dauer (h:mm);Stunden;Status;Geprüft von;Geprüft am');
+    expect(header).toBe(
+      'Datum;Person;Projektnummer;Projekt;Auftragsnummer;Auftrag;Tätigkeit;Dauer (h:mm);Stunden;Status;Geprüft von;Geprüft am',
+    );
     expect(rows.length).toBeGreaterThan(1);
     expect(rows.every((r) => r.split(';')[1] === 'Marco Brunner (Demo)')).toBe(true);
     const injected = rows.find((r) => r.includes('HYPERLINK'))!;

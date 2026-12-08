@@ -7,6 +7,8 @@ import type { PrismaClient } from './generated/prisma/client.js';
 import { addMember, provisionTenant } from './tenancy/provision.js';
 
 type Person = { email: string; displayName: string };
+type DemoTime = { email: string; daysAgo: number; minutes: number; description: string; status: 'draft' | 'submitted' | 'approved' };
+
 interface DemoTenant {
   name: string;
   slug: string;
@@ -22,7 +24,7 @@ interface DemoTenant {
     /** Name einer Demo-Firma. */
     customer: string;
     /** Eigene Zeit: E-Mail, Tage vor heute, Minuten, Status. */
-    time: Array<{ email: string; daysAgo: number; minutes: number; description: string; status: 'draft' | 'submitted' | 'approved' }>;
+    time: DemoTime[];
   }>;
   /** Anlagen in Reihenfolge; `parent` verweist auf die Nummer einer vorher definierten Anlage. */
   assets?: Array<{
@@ -46,6 +48,8 @@ interface DemoTenant {
     assignee?: string;
     status?: 'open' | 'planned' | 'in_progress' | 'completed';
     resultNote?: string;
+    /** Auf den Auftrag gebuchte Zeit (ADR 0015). */
+    time?: DemoTime[];
   }>;
   /** Wartungspläne; Start relativ zu heute. Der Hintergrundjob erzeugt fällige Aufträge. */
   plans?: Array<{
@@ -208,6 +212,22 @@ const DEMO_TENANTS: DemoTenant[] = [
         assignee: 'marco.brunner@demo-energie.example',
         status: 'completed',
         resultNote: 'Module gereinigt, keine Schäden festgestellt.',
+        time: [
+          {
+            email: 'marco.brunner@demo-energie.example',
+            daysAgo: 21,
+            minutes: 240,
+            description: 'Module gereinigt, Feld A',
+            status: 'approved',
+          },
+          {
+            email: 'marco.brunner@demo-energie.example',
+            daysAgo: 20,
+            minutes: 150,
+            description: 'Module gereinigt, Feld B',
+            status: 'approved',
+          },
+        ],
       },
     ],
     plans: [
@@ -453,6 +473,22 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
           await tx.maintenanceOrder.update({
             where: { id: created.id },
             data: { status: 'completed', completedAt: new Date(), completedById: assignee!.id, resultNote: order.resultNote ?? 'Erledigt' },
+          });
+        }
+        for (const entry of order.time ?? []) {
+          const user = await tx.user.findUniqueOrThrow({ where: { email: entry.email } });
+          await tx.timeEntry.create({
+            data: {
+              tenantId: tenant.id,
+              maintenanceOrderId: created.id,
+              userId: user.id,
+              date: toDbDate(addDays(todayInZurich(), -entry.daysAgo)),
+              minutes: entry.minutes,
+              description: entry.description,
+              status: entry.status,
+              ...(entry.status === 'approved' ? { reviewedById: reviewer.id, reviewedAt: new Date() } : {}),
+              isDemo: true,
+            },
           });
         }
       }

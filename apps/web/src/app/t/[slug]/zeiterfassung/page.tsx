@@ -1,4 +1,4 @@
-import { type TimeEntry, type TimeEntryList, formatMinutes } from '@flowera/contracts';
+import { type TimeEntry, type TimeEntryList, formatMinutes, timeEntryTargetLabel } from '@flowera/contracts';
 import { Alert, Card, EmptyState, PageHeader, Table, Td, Th, buttonClass, cx } from '@flowera/ui';
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import type { Metadata } from 'next';
@@ -10,13 +10,14 @@ import { TimeEntryForm } from '@/components/time-entry-form';
 import { TimeExportForm } from '@/components/time-export-form';
 import { addDays, isIsoDate, mondayOf, todayInZurich } from '@/lib/dates';
 import { formatDay, formatDayShort } from '@/lib/format';
+import { bookableOrderOptions } from '@/lib/maintenance';
 import { bookableProjectOptions } from '@/lib/projects';
 import { apiGet } from '@/lib/server-api';
 import { can, deniedMessage, getTenantContext } from '@/lib/tenant';
 
 export const metadata: Metadata = { title: 'Zeiterfassung' };
 
-type Search = { woche?: string; ansicht?: string; projekt?: string; bearbeiten?: string };
+type Search = { woche?: string; ansicht?: string; projekt?: string; auftrag?: string; bearbeiten?: string };
 
 export default async function TimePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Search> }) {
   const { slug } = await params;
@@ -70,7 +71,7 @@ export default async function TimePage({ params, searchParams }: { params: Promi
                 <tr>
                   <Th>Person</Th>
                   <Th>Datum</Th>
-                  <Th className="hidden md:table-cell">Projekt</Th>
+                  <Th className="hidden md:table-cell">Projekt / Auftrag</Th>
                   <Th>Tätigkeit</Th>
                   <Th className="text-right">Dauer</Th>
                   <Th className="text-right">Aktion</Th>
@@ -81,9 +82,7 @@ export default async function TimePage({ params, searchParams }: { params: Promi
                   <tr key={e.id}>
                     <Td className="font-medium text-ink">{e.person.displayName}</Td>
                     <Td className="whitespace-nowrap text-muted">{formatDayShort(e.date)}</Td>
-                    <Td className="hidden text-muted md:table-cell">
-                      {e.project.number} · {e.project.name}
-                    </Td>
+                    <Td className="hidden text-muted md:table-cell">{timeEntryTargetLabel(e)}</Td>
                     <Td>{e.description}</Td>
                     <Td className="text-right font-mono tabular-nums">{formatMinutes(e.minutes)}</Td>
                     <Td className="text-right">
@@ -103,9 +102,10 @@ export default async function TimePage({ params, searchParams }: { params: Promi
   const monday = mondayOf(isIsoDate(search.woche) ? search.woche : today);
   const sunday = addDays(monday, 6);
   const weekHref = (start: string) => `${base}?woche=${start}`;
-  const [entries, projects, editing] = await Promise.all([
+  const [entries, projects, orders, editing] = await Promise.all([
     apiGet<TimeEntryList>(`/t/${slug}/time-entries?from=${monday}&to=${sunday}&pageSize=200`),
     bookableProjectOptions(slug),
+    bookableOrderOptions(slug, ctx.data, search.auftrag),
     search.bearbeiten ? apiGet<TimeEntry>(`/t/${slug}/time-entries/${encodeURIComponent(search.bearbeiten)}`) : null,
   ]);
   if (!entries.ok) return <ErrorPage status={entries.status} message={entries.error.message} />;
@@ -119,7 +119,10 @@ export default async function TimePage({ params, searchParams }: { params: Promi
 
   return (
     <>
-      <PageHeader title="Zeiterfassung" description="Arbeitszeit pro Projekt erfassen und zur Freigabe einreichen." />
+      <PageHeader
+        title="Zeiterfassung"
+        description="Arbeitszeit pro Projekt oder Instandhaltungsauftrag erfassen und zur Freigabe einreichen."
+      />
       {tabs}
       <Card title={editEntry ? 'Zeiteintrag bearbeiten' : 'Zeit erfassen'} className="mb-6">
         {editEntry?.status === 'rejected' && editEntry.rejectReason && (
@@ -133,9 +136,11 @@ export default async function TimePage({ params, searchParams }: { params: Promi
           key={editEntry?.id ?? 'neu'}
           slug={slug}
           projects={projects}
+          orders={orders}
           today={today}
           defaultDate={defaultDate}
           defaultProjectId={search.projekt}
+          defaultOrderId={search.auftrag}
           entry={editEntry && editable(editEntry) ? editEntry : undefined}
           cancelHref={cancelHref}
         />
@@ -181,7 +186,7 @@ export default async function TimePage({ params, searchParams }: { params: Promi
             <thead>
               <tr>
                 <Th>Datum</Th>
-                <Th className="hidden md:table-cell">Projekt</Th>
+                <Th className="hidden md:table-cell">Projekt / Auftrag</Th>
                 <Th>Tätigkeit</Th>
                 <Th className="text-right">Dauer</Th>
                 <Th>Status</Th>
@@ -192,9 +197,7 @@ export default async function TimePage({ params, searchParams }: { params: Promi
               {items.map((e) => (
                 <tr key={e.id} className={cx(editEntry?.id === e.id && 'bg-surface-muted')}>
                   <Td className="whitespace-nowrap text-muted">{formatDay(e.date)}</Td>
-                  <Td className="hidden text-muted md:table-cell">
-                    {e.project.number} · {e.project.name}
-                  </Td>
+                  <Td className="hidden text-muted md:table-cell">{timeEntryTargetLabel(e)}</Td>
                   <Td>
                     {e.description}
                     {e.status === 'rejected' && e.rejectReason && (

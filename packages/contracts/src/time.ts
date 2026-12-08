@@ -44,15 +44,32 @@ export function formatMinutes(minutes: number): string {
 
 const description = z.string().trim().min(1, 'Beschreibung ist erforderlich').max(1000, 'Höchstens 1000 Zeichen');
 
-export const createTimeEntrySchema = z.object({
-  projectId: uuidSchema,
+/**
+ * Ziel einer Buchung: genau ein Projekt ODER ein Instandhaltungsauftrag (ADR 0015).
+ * Die Datenbank prüft dasselbe (CHECK `time_entries_one_target`).
+ */
+const targetMessage = 'Projekt oder Auftrag wählen, nicht beides';
+const entryFields = {
+  projectId: uuidSchema.optional(),
+  maintenanceOrderId: uuidSchema.optional(),
   date: isoDateSchema,
   minutes: minutesSchema,
   description,
-});
+};
+
+export const createTimeEntrySchema = z
+  .object(entryFields)
+  .refine((value) => (value.projectId ? 1 : 0) + (value.maintenanceOrderId ? 1 : 0) === 1, {
+    message: targetMessage,
+    path: ['projectId'],
+  });
 export type CreateTimeEntryInput = z.input<typeof createTimeEntrySchema>;
 
-export const updateTimeEntrySchema = createTimeEntrySchema.partial();
+/** Wird ein neues Ziel angegeben, ersetzt es das bisherige (Projekt oder Auftrag). */
+export const updateTimeEntrySchema = z
+  .object(entryFields)
+  .partial()
+  .refine((value) => !(value.projectId && value.maintenanceOrderId), { message: targetMessage, path: ['projectId'] });
 export type UpdateTimeEntryInput = z.input<typeof updateTimeEntrySchema>;
 
 export const rejectTimeEntrySchema = z.object({
@@ -66,6 +83,7 @@ export const timeEntryQuerySchema = paginationQuerySchema
     scope: z.enum(['mine', 'all']).default('mine'),
     status: timeEntryStatusSchema.optional(),
     projectId: uuidSchema.optional(),
+    maintenanceOrderId: uuidSchema.optional(),
     from: isoDateSchema.optional(),
     to: isoDateSchema.optional(),
     pageSize: z.coerce.number().int().min(1).max(200).default(50),
@@ -79,13 +97,22 @@ export interface TimeEntry {
   minutes: number;
   description: string;
   status: TimeEntryStatus;
-  project: { id: string; number: string; name: string };
+  /** Genau eines von `project` und `maintenanceOrder` ist gesetzt. */
+  project: { id: string; number: string; name: string } | null;
+  maintenanceOrder: { id: string; number: string; title: string } | null;
   person: { userId: string; displayName: string };
   reviewedBy: { userId: string; displayName: string } | null;
   reviewedAt: string | null;
   rejectReason: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Anzeige des Buchungsziels, z. B. «P-2026-001 · Netzausbau» oder «IH-000004 · Inspektion». */
+export function timeEntryTargetLabel(entry: Pick<TimeEntry, 'project' | 'maintenanceOrder'>): string {
+  if (entry.project) return `${entry.project.number} · ${entry.project.name}`;
+  if (entry.maintenanceOrder) return `${entry.maintenanceOrder.number} · ${entry.maintenanceOrder.title}`;
+  return '–';
 }
 
 export interface TimeEntryList {
