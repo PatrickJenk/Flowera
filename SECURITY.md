@@ -35,7 +35,7 @@ Arbeitsstand Meilenstein 1. Das ist keine Compliance-Zertifizierung. **Vor einem
 - **TLS:** lokal HTTP. In Produktion erzwingt die Konfiguration HTTPS (`WEB_ORIGIN`). Die TLS-Terminierung erfolgt am Reverse Proxy.
 - **RLS ohne FORCE:** Die Eigentümerrolle (nur Migrationen und Seeds) umgeht RLS. Laufzeitrollen sind nachweislich keine Eigentümer.
 - **Container-Images** werden in CI gebaut, aber nicht auf Schwachstellen gescannt und nicht signiert.
-- **Kein automatisierter SAST/DAST-Scan.** CI-Vorlage enthält `pnpm audit`, wurde aber nicht ausgeführt.
+- **Kein automatisierter SAST/DAST-Scan.** CI führt `pnpm audit` bei jedem Push aus.
 
 ## Meldung von Schwachstellen
 

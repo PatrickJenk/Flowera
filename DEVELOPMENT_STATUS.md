@@ -44,7 +44,7 @@ Stand: 2026-12-08, Meilenstein 8 (Wartungspläne). Repository: GitHub `PatrickJe
 
 1. **OIDC nur gegen Test-Provider geprüft**: Entra ID ist entschieden und dokumentiert (docs/ENTRA_ID.md). Ein Test mit echtem Entra Mandanten und echten Claims steht aus
 2. **Bestehende Mandanten**: Projekte, Zeiterfassung, Aufgaben, Anlagen und Instandhaltung müssen in Studio aktiviert werden (ADR 0007). Die Demomandanten erhalten sie über `flowera db:reset --ja`
-3. **CI** ist eingerichtet, läuft aber erst nach einem Push auf GitHub. Das Ergebnis des ersten Laufs ist noch nicht geprüft
+3. **CI** läuft auf GitHub Actions grün (2026-12-08, Commit `cfa999f`: Prüfungen, Tests, E2E, Smoke-Test, drei Images). Frühere Läufe scheiterten an der fehlenden Freigabe des Linux-Build-Skripts von `embedded-postgres`
 4. **Container-Images** werden nur in CI gebaut (kein Docker lokal). Lokal geprüft sind dieselben Bündel per `pnpm smoke:prod`. Ein Lauf von `docker-compose.prod.yml` steht aus
 5. **ESLint 9** ist als «deprecated» markiert, aber nötig für die Next.js-Plugins. Upgrade, sobald die Plugins ESLint 10 unterstützen
 

@@ -27,4 +27,4 @@
 | Q | Lint, Typecheck, Tests, Build, E2E und Smoke-Test laufen. Die Ergebnisse stehen in TESTING.md. |
 
 ## Ergebnis
-C1 bis C5 und Q lokal erfüllt (siehe TESTING.md). C6 läuft nach dem Push auf GitHub Actions und ist noch nicht geprüft.
+Alle Kriterien erfüllt. C1 bis C5 und Q lokal, C6 auf GitHub Actions (Commit `cfa999f`, siehe TESTING.md).

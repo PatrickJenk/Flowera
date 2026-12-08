@@ -48,10 +48,11 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `pnpm test:e2e` | **21/21 bestanden** (Microsoft Edge), axe ohne WCAG-2.1-AA-Verstösse |
 | `pnpm smoke:prod` | **7/7 Prüfungen bestanden** |
 | `pnpm audit --prod` | keine bekannten Schwachstellen |
-| Image-Build | nicht lokal (kein Docker); läuft in GitHub Actions, Ergebnis noch nicht geprüft |
+| GitHub Actions (`cfa999f`) | **bestanden**: Prüfungen, Tests, Build, Smoke-Test, E2E (Chromium) und Build der Images `api`, `migrate`, `web` (nicht root) |
 
 Vor dem letzten Lauf schlugen Prüfungen fehl:
 - Kopiertes Standalone-Verzeichnis fand `@swc/helpers` nicht (pnpm-Verknüpfungen unter Windows sind absolut). Der Smoke-Test startet es jetzt an Ort und Stelle; das Dockerfile nutzt den hoisted Linker.
+- CI scheiterte unter Linux bei `pnpm install` (`ERR_PNPM_IGNORED_BUILDS`), weil nur das Windows-Build-Skript von `embedded-postgres` freigegeben war. Die Linux-Varianten sind jetzt in `pnpm-workspace.yaml` freigegeben; lokal mit Linux-Architektur nachgestellt.
 - ESLint kannte `fetch` und `setTimeout` in `scripts/` nicht. Die Globals wurden ergänzt.
 
 ## Ergebnisse (Meilenstein 8, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
