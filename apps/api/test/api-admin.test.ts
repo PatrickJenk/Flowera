@@ -27,7 +27,7 @@ describe('Flowera Studio', () => {
         admin: { email: 'Chef@Test-Elektro.example', displayName: 'Chef Test' },
       })
       .expect(201);
-    expect(res.body).toMatchObject({ slug: 'test-elektro', enabledModules: ['contacts', 'projects', 'time'], plannedModules: [] });
+    expect(res.body).toMatchObject({ slug: 'test-elektro', enabledModules: ['contacts', 'projects', 'time', 'tasks'], plannedModules: [] });
     const detail = await studio.get(`/api/v1/studio/tenants/${res.body.id}`).expect(200);
     expect(detail.body.audit.map((a: { action: string }) => a.action)).toContain('tenant.create');
     expect(detail.body.members).toHaveLength(1);
@@ -64,8 +64,8 @@ describe('Flowera Studio', () => {
 
     const toggle = (key: string, enabled: boolean) =>
       studio.put(`/api/v1/studio/tenants/${tenantId}/modules/${key}`).set('Origin', ORIGIN).send({ enabled }).expect(204);
-    // Abhängige Module zuerst (time -> projects -> contacts), Anlagen sind unabhängig
-    for (const key of ['time', 'projects', 'contacts', 'maintenance', 'assets']) await toggle(key, false);
+    // Abhängige Module zuerst (time, tasks -> projects -> contacts), Anlagen sind unabhängig
+    for (const key of ['time', 'tasks', 'projects', 'contacts', 'maintenance', 'assets']) await toggle(key, false);
     const blocked = await admin.get(`${E}/contacts`).expect(403);
     expect(blocked.body.code).toBe('MODULE_DISABLED');
     await admin.post(`${E}/contacts`).set('Origin', ORIGIN).send({ type: 'company', name: 'X' }).expect(403);
@@ -81,7 +81,7 @@ describe('Flowera Studio', () => {
     const other = await login(app, USERS.engineeringAdmin);
     await other.get(`${I}/contacts`).expect(200);
 
-    for (const key of ['contacts', 'projects', 'time', 'assets', 'maintenance']) await toggle(key, true);
+    for (const key of ['contacts', 'projects', 'time', 'tasks', 'assets', 'maintenance']) await toggle(key, true);
     const after = await admin.get(`${E}/contacts`).expect(200);
     expect(after.body.total).toBe(before.body.total);
   });
@@ -162,7 +162,15 @@ describe('Rollenverwaltung im Mandanten', () => {
       .set('Origin', ORIGIN)
       .send({
         name: 'Personalverantwortung',
-        permissions: ['core.members.read', 'core.members.manage', 'contacts.read', 'projects.read', 'assets.read', 'maintenance.read'],
+        permissions: [
+          'core.members.read',
+          'core.members.manage',
+          'contacts.read',
+          'projects.read',
+          'assets.read',
+          'maintenance.read',
+          'tasks.read',
+        ],
       })
       .expect(201);
     const members = (await admin.get(`${E}/members`).expect(200)).body as Array<{ id: string; email: string }>;

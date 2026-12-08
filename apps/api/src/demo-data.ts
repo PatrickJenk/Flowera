@@ -47,6 +47,15 @@ interface DemoTenant {
     status?: 'open' | 'planned' | 'in_progress' | 'completed';
     resultNote?: string;
   }>;
+  /** Aufgaben; `project` verweist auf eine Projektnummer, Fälligkeit relativ zu heute. */
+  tasks?: Array<{
+    title: string;
+    assignee?: string;
+    project?: string;
+    dueInDays?: number;
+    priority?: 'low' | 'normal' | 'high';
+    status?: 'open' | 'in_progress' | 'done';
+  }>;
 }
 
 const DEMO_TENANTS: DemoTenant[] = [
@@ -189,6 +198,31 @@ const DEMO_TENANTS: DemoTenant[] = [
         resultNote: 'Module gereinigt, keine Schäden festgestellt.',
       },
     ],
+    tasks: [
+      {
+        title: 'Offerte Trafoservice einholen (Demo)',
+        assignee: 'marco.brunner@demo-energie.example',
+        project: 'P-2026-001',
+        dueInDays: 5,
+        priority: 'high',
+      },
+      {
+        title: 'Baugesuch Kabelersatz prüfen (Demo)',
+        assignee: 'marco.brunner@demo-energie.example',
+        project: 'P-2026-002',
+        dueInDays: -2,
+        status: 'in_progress',
+      },
+      { title: 'Schlüsselliste Trafostationen aktualisieren (Demo)', assignee: 'anna.keller@demo-energie.example', dueInDays: 10 },
+      { title: 'Sicherheitsschulung planen (Demo)', priority: 'low' },
+      {
+        title: 'Abnahmeprotokoll ablegen (Demo)',
+        assignee: 'marco.brunner@demo-energie.example',
+        project: 'P-2025-014',
+        dueInDays: -7,
+        status: 'done',
+      },
+    ],
   },
   {
     name: 'Demo Ingenieure GmbH',
@@ -226,6 +260,21 @@ const DEMO_TENANTS: DemoTenant[] = [
           },
           { email: 'sara.huber@demo-ingenieure.example', daysAgo: 1, minutes: 180, description: 'Bewehrungsplan', status: 'draft' },
         ],
+      },
+    ],
+    tasks: [
+      {
+        title: 'Lastannahmen mit Architektur abstimmen (Demo)',
+        assignee: 'sara.huber@demo-ingenieure.example',
+        project: '24-117',
+        dueInDays: 3,
+        priority: 'high',
+      },
+      {
+        title: 'Honorarofferte Seeblick nachführen (Demo)',
+        assignee: 'ivo.meier@demo-ingenieure.example',
+        project: '24-117',
+        dueInDays: -1,
       },
     ],
   },
@@ -353,6 +402,28 @@ export async function seedDemoData(prisma: PrismaClient): Promise<void> {
             data: { status: 'completed', completedAt: new Date(), completedById: assignee!.id, resultNote: order.resultNote ?? 'Erledigt' },
           });
         }
+      }
+      const projectIds = new Map(
+        (await tx.project.findMany({ where: { tenantId: tenant.id }, select: { id: true, number: true } })).map((p) => [p.number, p.id]),
+      );
+      for (const task of demo.tasks ?? []) {
+        const assignee = task.assignee ? await tx.user.findUniqueOrThrow({ where: { email: task.assignee } }) : null;
+        const done = task.status === 'done';
+        await tx.task.create({
+          data: {
+            tenantId: tenant.id,
+            title: task.title,
+            priority: task.priority ?? 'normal',
+            status: task.status ?? 'open',
+            dueDate: task.dueInDays === undefined ? null : toDbDate(addDays(todayInZurich(), task.dueInDays)),
+            assigneeId: assignee?.id ?? null,
+            projectId: task.project ? projectIds.get(task.project)! : null,
+            createdById: reviewer.id,
+            completedAt: done ? new Date() : null,
+            completedById: done ? (assignee?.id ?? reviewer.id) : null,
+            isDemo: true,
+          },
+        });
       }
       await tx.auditEvent.create({
         data: {

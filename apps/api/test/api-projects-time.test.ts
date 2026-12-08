@@ -257,6 +257,7 @@ describe('Modulabhängigkeiten', () => {
     // Projektdetail ohne Zeitsumme, wenn das Modul aus ist
     const admin = await login(app, USERS.energyAdmin);
     expect((await admin.get(`${E}/projects/${activeProjectId}`).expect(200)).body.time).toBeNull();
+    await studio.put(`/api/v1/studio/tenants/${tenantId}/modules/tasks`).set('Origin', ORIGIN).send({ enabled: false }).expect(204);
     await studio.put(`/api/v1/studio/tenants/${tenantId}/modules/projects`).set('Origin', ORIGIN).send({ enabled: false }).expect(204);
     const missing = await studio
       .put(`/api/v1/studio/tenants/${tenantId}/modules/time`)
@@ -266,6 +267,7 @@ describe('Modulabhängigkeiten', () => {
     expect(missing.body.code).toBe('MODULE_MISSING_DEPENDENCIES');
     await studio.put(`/api/v1/studio/tenants/${tenantId}/modules/projects`).set('Origin', ORIGIN).send({ enabled: true }).expect(204);
     await studio.put(`/api/v1/studio/tenants/${tenantId}/modules/time`).set('Origin', ORIGIN).send({ enabled: true }).expect(204);
+    await studio.put(`/api/v1/studio/tenants/${tenantId}/modules/tasks`).set('Origin', ORIGIN).send({ enabled: true }).expect(204);
     await member.get(`${E}/time-entries`).expect(200);
   });
 });

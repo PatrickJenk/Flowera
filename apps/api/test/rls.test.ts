@@ -371,6 +371,38 @@ describe('Instandhaltung (flowera_app)', () => {
   });
 });
 
+describe('Aufgaben (flowera_app)', () => {
+  const insertTask = (c: pg.PoolClient, tenantId: string, options: { assignee?: string; project?: string } = {}) =>
+    c.query(`INSERT INTO tasks (tenant_id, title, assignee_id, project_id, updated_at) VALUES ($1, 'Test', $2, $3, now()) RETURNING id`, [
+      tenantId,
+      options.assignee ?? null,
+      options.project ?? null,
+    ]);
+
+  it('sieht nur eigene Aufgaben und verhindert fremde Projekte und Personen', async () => {
+    const { rows } = await asTenant(ids.energy, (c) => c.query('SELECT DISTINCT tenant_id FROM tasks'));
+    expect(rows.map((r) => r.tenant_id)).toEqual([ids.energy]);
+    expect((await appPool.query('SELECT count(*)::int AS n FROM tasks')).rows[0].n).toBe(0);
+    expect(await pgCode(asTenant(ids.energy, (c) => insertTask(c, ids.energy, { project: ids.engineeringProject })))).toBe('23503');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertTask(c, ids.energy, { assignee: ids.engineeringMember })))).toBe('23503');
+    expect(await pgCode(asTenant(ids.energy, (c) => insertTask(c, ids.engineering)))).toBe('42501');
+    expect(
+      await pgCode(asTenant(ids.energy, (c) => insertTask(c, ids.energy, { project: ids.energyProject, assignee: ids.energyMember }))),
+    ).toBe('ok');
+  });
+
+  it('verlangt für «erledigt» Zeitpunkt und Person', async () => {
+    const id = await asTenant(ids.energy, (c) => insertTask(c, ids.energy)).then((r) => r.rows[0].id as string);
+    const update = (sql: string, params: unknown[] = []) => pgCode(asTenant(ids.energy, (c) => c.query(sql, [id, ...params])));
+    expect(await update("UPDATE tasks SET status = 'done' WHERE id = $1")).toBe('23514');
+    expect(await update('UPDATE tasks SET completed_at = now(), completed_by_id = $2 WHERE id = $1', [ids.energyMember])).toBe('23514');
+    expect(
+      await update("UPDATE tasks SET status = 'done', completed_at = now(), completed_by_id = $2 WHERE id = $1", [ids.energyMember]),
+    ).toBe('ok');
+    expect(await update("UPDATE tasks SET title = '  ' WHERE id = $1")).toBe('23514');
+  });
+});
+
 describe('Konfigurationsversionen und Dateien', () => {
   it('Versionen sind unveränderlich und für die Datenebene unsichtbar', async () => {
     const { rows } = await platformPool.query('SELECT count(*)::int AS n FROM tenant_config_versions');
@@ -410,7 +442,7 @@ describe('Konfigurationsversionen und Dateien', () => {
 
 describe('Kontrollebene (flowera_platform)', () => {
   it('hat keinen Zugriff auf Fachdaten', async () => {
-    for (const table of ['contacts', 'projects', 'time_entries', 'assets', 'maintenance_orders']) {
+    for (const table of ['contacts', 'projects', 'time_entries', 'assets', 'maintenance_orders', 'tasks']) {
       expect(await pgCode(platformPool.query(`SELECT * FROM ${table}`))).toBe('42501');
     }
   });

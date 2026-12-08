@@ -1,11 +1,11 @@
-import { type ProjectDetail, formatMinutes } from '@flowera/contracts';
+import { type Paginated, type ProjectDetail, type Task, formatMinutes } from '@flowera/contracts';
 import { Badge, Card, PageHeader, Stat, buttonClass } from '@flowera/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DeleteButton } from '@/components/delete-button';
 import { ErrorPage } from '@/components/error-page';
 import { ProjectForm } from '@/components/project-form';
-import { ProjectStatusBadge } from '@/components/status-badges';
+import { OverdueBadge, ProjectStatusBadge, TaskStatusBadge } from '@/components/status-badges';
 import { formatDateTime, formatDayShort, formatNumber } from '@/lib/format';
 import { customerOptions } from '@/lib/projects';
 import { apiGet } from '@/lib/server-api';
@@ -25,6 +25,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   // Bisheriger Kunde bleibt wählbar, auch ohne Leserecht auf Kontakte.
   if (project.customer && !customers.some((c) => c.id === project.customer!.id)) customers.unshift(project.customer);
   const base = `/t/${slug}/projekte`;
+  const canReadTasks = ctx.ok && can(ctx.data, 'tasks.read');
+  const canWriteTasks = ctx.ok && can(ctx.data, 'tasks.write');
+  const tasks = canReadTasks ? await apiGet<Paginated<Task>>(`/t/${slug}/tasks?projectId=${project.id}&status=active&pageSize=10`) : null;
 
   return (
     <>
@@ -85,13 +88,44 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               </Link>
             </Card>
           )}
+          {tasks?.ok && (
+            <Card title="Offene Aufgaben">
+              {tasks.data.items.length === 0 ? (
+                <p className="text-sm text-muted">Keine offenen Aufgaben.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {tasks.data.items.map((t) => (
+                    <li key={t.id} className="text-sm">
+                      <Link href={`/t/${slug}/aufgaben/${t.id}`} className="font-medium text-ink underline-offset-2 hover:underline">
+                        {t.title}
+                      </Link>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                        <TaskStatusBadge status={t.status} />
+                        {t.dueDate && formatDayShort(t.dueDate)}
+                        {t.overdue && <OverdueBadge />}
+                        {t.assignee && <span>· {t.assignee.displayName}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {tasks.data.total > tasks.data.items.length && (
+                <p className="mt-3 text-xs text-muted">und {formatNumber(tasks.data.total - tasks.data.items.length)} weitere</p>
+              )}
+              {canWriteTasks && (
+                <Link href={`/t/${slug}/aufgaben/neu?projekt=${project.id}`} className={`${buttonClass('secondary', 'sm')} mt-4`}>
+                  Aufgabe erfassen
+                </Link>
+              )}
+            </Card>
+          )}
           {canDelete && (
             <Card title="Löschen">
               <DeleteButton
                 path={`/t/${slug}/projects/${project.id}`}
                 redirectTo={base}
                 label="Projekt löschen"
-                confirmText={`«${project.number} ${project.name}» wird endgültig gelöscht. Projekte mit erfasster Zeit können nicht gelöscht werden.`}
+                confirmText={`«${project.number} ${project.name}» wird endgültig gelöscht. Projekte mit erfasster Zeit oder Aufgaben können nicht gelöscht werden.`}
               />
             </Card>
           )}

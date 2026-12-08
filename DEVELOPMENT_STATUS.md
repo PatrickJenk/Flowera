@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-07, Meilenstein 6 (Sicherung, Wiederherstellung und Exporte). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
+Stand: 2026-12-08, Meilenstein 7 (Aufgaben). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
 
 ## Umgesetzt und getestet
 
@@ -23,6 +23,7 @@ Stand: 2026-12-07, Meilenstein 6 (Sicherung, Wiederherstellung und Exporte). Rep
 | Modul Instandhaltung (Aufträge, Statusablauf, Überfällig, unveränderliche Erledigung) | fertig (MVP) |
 | Lokale Sicherung und Wiederherstellung mit Prüfprotokoll | fertig (lokal), Betrieb offen |
 | CSV-Export Zeiterfassung und Instandhaltung | fertig |
+| Modul Aufgaben (Zuständigkeit, Fälligkeit, Projektbezug, Dashboard, Projektkarte) | fertig (MVP) |
 | Audit Log (Plattform und Mandant) | fertig |
 | Design System (Tokens, Komponenten, Logos, responsiv, WCAG AA geprüft) | Grundlage fertig |
 
@@ -30,7 +31,9 @@ Stand: 2026-12-07, Meilenstein 6 (Sicherung, Wiederherstellung und Exporte). Rep
 
 - Instandhaltung: keine Wartungspläne, kein Material, keine Kosten, keine Zeitbuchung auf Aufträge (ADR 0010)
 - Anlagen: keine Karte, kein PostGIS, keine Fachkataloge (ADR 0009)
-- Storno freigegebener Zeiten, Zeit-Export, Nummernkreise
+- Storno freigegebener Zeiten, Nummernkreise
+- Aufgaben: keine Benachrichtigungen, Unteraufgaben, Kommentare oder Anhänge (ADR 0012)
+- Dokumente (Objektspeicher mit Virenprüfung)
 - Custom Fields, Form-, Workflow-, Dashboard-Builder
 - Globale Suche, Dark Mode (nur vorbereitet), Übersetzungen ausser de-CH
 - Backup und Restore im Betrieb (verschlüsselt, automatisch), Aufbewahrungsfristen, Monitoring. Lokal vorhanden (ADR 0011)
@@ -39,7 +42,7 @@ Stand: 2026-12-07, Meilenstein 6 (Sicherung, Wiederherstellung und Exporte). Rep
 ## Bekannte Risiken
 
 1. **OIDC nur gegen Test-Provider geprüft**: Entra ID ist entschieden und dokumentiert (docs/ENTRA_ID.md). Ein Test mit echtem Entra Mandanten und echten Claims steht aus
-2. **Bestehende Mandanten**: Projekte, Zeiterfassung, Anlagen und Instandhaltung müssen in Studio aktiviert werden (ADR 0007). Die Demomandanten erhalten sie über `flowera db:reset --ja`
+2. **Bestehende Mandanten**: Projekte, Zeiterfassung, Aufgaben, Anlagen und Instandhaltung müssen in Studio aktiviert werden (ADR 0007). Die Demomandanten erhalten sie über `flowera db:reset --ja`
 3. **CI** ist eingerichtet, läuft aber erst nach einem Push auf GitHub. Das Ergebnis des ersten Laufs ist noch nicht geprüft
 4. **Docker Compose** ist vorbereitet, aber nicht ausgeführt
 5. **ESLint 9** ist als «deprecated» markiert, aber nötig für die Next.js-Plugins. Upgrade, sobald die Plugins ESLint 10 unterstützen

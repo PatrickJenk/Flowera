@@ -23,6 +23,8 @@ export const SYSTEM_ROLES = [
       'maintenance.write',
       'projects.read',
       'projects.write',
+      'tasks.read',
+      'tasks.write',
       'time.entries.own',
     ],
   },
@@ -30,7 +32,7 @@ export const SYSTEM_ROLES = [
     key: 'viewer',
     name: 'Lesezugriff',
     description: 'Fachdaten nur anzeigen.',
-    permissions: ['assets.read', 'contacts.read', 'maintenance.read', 'projects.read'],
+    permissions: ['assets.read', 'contacts.read', 'maintenance.read', 'projects.read', 'tasks.read'],
   },
 ] as const;
 

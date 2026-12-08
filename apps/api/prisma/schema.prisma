@@ -133,6 +133,7 @@ model Tenant {
   configVersions    TenantConfigVersion[]
   assetsList        Asset[]
   maintenanceOrders MaintenanceOrder[]
+  tasks             Task[]
   assets            TenantAsset[]
 
   @@map("tenants")
@@ -173,6 +174,9 @@ model Membership {
   reviewedEntries TimeEntry[]        @relation("TimeEntryReviewer")
   assignedOrders  MaintenanceOrder[] @relation("MaintenanceAssignee")
   completedOrders MaintenanceOrder[] @relation("MaintenanceCompleter")
+  assignedTasks   Task[]             @relation("TaskAssignee")
+  createdTasks    Task[]             @relation("TaskCreator")
+  completedTasks  Task[]             @relation("TaskCompleter")
 
   @@unique([tenantId, userId])
   @@index([userId])
@@ -257,6 +261,7 @@ model Project {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   timeEntries TimeEntry[]
+  tasks       Task[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, number])
@@ -413,4 +418,46 @@ model MaintenanceOrder {
   @@index([tenantId, assetId])
   @@index([tenantId, assigneeId])
   @@map("maintenance_orders")
+}
+
+enum TaskStatus {
+  open
+  in_progress
+  done
+}
+
+enum TaskPriority {
+  low
+  normal
+  high
+}
+
+/// Aufgabe (Phase 3). Erledigt heisst: Zeitpunkt und Person sind gesetzt (CHECK in Migration 0007).
+model Task {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String       @map("tenant_id") @db.Uuid
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  status        TaskStatus   @default(open)
+  priority      TaskPriority @default(normal)
+  dueDate       DateTime?    @map("due_date") @db.Date
+  assigneeId    String?      @map("assignee_id") @db.Uuid
+  assignee      Membership?  @relation("TaskAssignee", fields: [tenantId, assigneeId], references: [tenantId, userId], onDelete: Restrict)
+  projectId     String?      @map("project_id") @db.Uuid
+  project       Project?     @relation(fields: [tenantId, projectId], references: [tenantId, id], onDelete: Restrict)
+  createdById   String?      @map("created_by_id") @db.Uuid
+  createdBy     Membership?  @relation("TaskCreator", fields: [tenantId, createdById], references: [tenantId, userId], onDelete: Restrict)
+  completedAt   DateTime?    @map("completed_at") @db.Timestamptz(3)
+  completedById String?      @map("completed_by_id") @db.Uuid
+  completedBy   Membership?  @relation("TaskCompleter", fields: [tenantId, completedById], references: [tenantId, userId], onDelete: Restrict)
+  isDemo        Boolean      @default(false) @map("is_demo")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status, dueDate])
+  @@index([tenantId, assigneeId, status])
+  @@index([tenantId, projectId])
+  @@map("tasks")
 }

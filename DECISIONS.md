@@ -14,6 +14,7 @@
 | [0009](docs/adr/0009-anlagenregister-und-standorte.md) | Anlagenregister: Hierarchie und Standorte ohne PostGIS | angenommen |
 | [0010](docs/adr/0010-instandhaltungsauftraege.md) | Instandhaltungsaufträge: Statusablauf, Nummern und Unveränderlichkeit | angenommen |
 | [0011](docs/adr/0011-sicherung-und-wiederherstellung.md) | Sicherung und Wiederherstellung (lokal) und CSV-Exporte | angenommen |
+| [0012](docs/adr/0012-aufgaben.md) | Aufgaben: einfacher Status, Projektbezug und Modulabhängigkeit | angenommen |
 
 ## Offene Entscheidungen
 

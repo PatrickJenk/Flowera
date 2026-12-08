@@ -7,6 +7,10 @@ import {
   type AssetStatus,
   PROJECT_STATUS_LABELS,
   type ProjectStatus,
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  type TaskPriority,
+  type TaskStatus,
   TIME_ENTRY_STATUS_LABELS,
   type TimeEntryStatus,
 } from '@flowera/contracts';
@@ -66,4 +70,14 @@ export function PriorityBadge({ priority }: { priority: MaintenancePriority }) {
 
 export function OverdueBadge() {
   return <Badge tone="danger">Überfällig</Badge>;
+}
+
+const TASK_TONES: Record<TaskStatus, Tone> = { open: 'neutral', in_progress: 'warning', done: 'success' };
+
+export function TaskStatusBadge({ status }: { status: TaskStatus }) {
+  return <Badge tone={TASK_TONES[status]}>{TASK_STATUS_LABELS[status]}</Badge>;
+}
+
+export function TaskPriorityBadge({ priority }: { priority: TaskPriority }) {
+  return <Badge tone={priority === 'high' ? 'warning' : 'neutral'}>{TASK_PRIORITY_LABELS[priority]}</Badge>;
 }

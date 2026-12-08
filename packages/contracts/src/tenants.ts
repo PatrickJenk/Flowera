@@ -123,6 +123,10 @@ export interface DashboardData {
   openMaintenanceCount: number | null;
   /** Davon mit Fälligkeit vor heute (Europe/Zurich). */
   overdueMaintenanceCount: number | null;
+  /** Mir zugewiesene, nicht erledigte Aufgaben. */
+  myOpenTaskCount: number | null;
+  /** Davon überfällig (Europe/Zurich). */
+  myOverdueTaskCount: number | null;
   enabledModules: Array<{ key: string; name: string }>;
   recentActivity: AuditEvent[] | null;
 }

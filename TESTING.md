@@ -17,12 +17,13 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `packages/module-registry/src/registry.test.ts` | 15 | Zyklen, unbekannte/geplante Abhängigkeiten, Aktivieren/Deaktivieren, Vorlagen = `docs/Branchenvorlagen.json`, Navigation |
 | `packages/contracts/src/contracts.test.ts` | 6 | Validierung, Normalisierung, Kontrastprüfung der Markenfarbe, Projektlaufzeit, Dauer-Eingabe («1:30», «1,5», «90m»), Zeitgrenzen |
 | `apps/api/test/config.test.ts` | 6 | Fail-closed-Konfiguration (Testmodus nie in Produktion, OIDC/HTTPS Pflicht) |
-| `apps/api/test/rls.test.ts` | 24 | SQL-Ebene: Rollenattribute, RLS auf allen Tabellen, kein Zugriff ohne Kontext, Schreibversuche in fremde Mandanten, Cross-Tenant-Fremdschlüssel, Spalten-Grants, unveränderliches Audit, Kontext-Reset bei gepoolter Verbindung (auch nach Fehler), Kontrollebene ohne Fachdaten; Projekte und Zeiten: Isolation, Cross-Tenant-Kunde/Projekt/Person, Dauer, Vier Augen, Unveränderlichkeit freigegebener Zeiten (auch für Eigentümerrolle), Laufzeit; Konfigurationsversionen unveränderlich und für Datenebene unsichtbar; Dateien nur des eigenen Mandanten, Typ- und Grössenregeln; Anlagen: Isolation, fremde übergeordnete Anlage (Fremdschlüssel), Zyklen und Tiefe per Trigger (auch Eigentümerrolle), Koordinaten- und Nummernregeln; Instandhaltung: Isolation, fremde Anlage und Person (Fremdschlüssel), Anfangsstatus, Statusablauf, Abschlussangaben, Unveränderlichkeit und Löschschutz erledigter Aufträge (auch Eigentümerrolle) |
+| `apps/api/test/rls.test.ts` | 26 | SQL-Ebene: Rollenattribute, RLS auf allen Tabellen, kein Zugriff ohne Kontext, Schreibversuche in fremde Mandanten, Cross-Tenant-Fremdschlüssel, Spalten-Grants, unveränderliches Audit, Kontext-Reset bei gepoolter Verbindung (auch nach Fehler), Kontrollebene ohne Fachdaten; Projekte und Zeiten: Isolation, Cross-Tenant-Kunde/Projekt/Person, Dauer, Vier Augen, Unveränderlichkeit freigegebener Zeiten (auch für Eigentümerrolle), Laufzeit; Konfigurationsversionen unveränderlich und für Datenebene unsichtbar; Dateien nur des eigenen Mandanten, Typ- und Grössenregeln; Anlagen: Isolation, fremde übergeordnete Anlage (Fremdschlüssel), Zyklen und Tiefe per Trigger (auch Eigentümerrolle), Koordinaten- und Nummernregeln; Instandhaltung: Isolation, fremde Anlage und Person (Fremdschlüssel), Anfangsstatus, Statusablauf, Abschlussangaben, Unveränderlichkeit und Löschschutz erledigter Aufträge (auch Eigentümerrolle); Aufgaben: Isolation, fremdes Projekt und fremde Person (Fremdschlüssel), Abschlussangaben (CHECK) |
 | `apps/api/test/api-config.test.ts` | 7 | Ausgangsversion, Vorschau mit Unterschieden und Problemen, Veröffentlichen mit optimistischer Sperre, Einzeländerungen versioniert (Status nicht), Rücksetzen mit Datenerhalt, Logo-Prüfung (SVG, Signatur, Grösse), Logo nur für Mitglieder, fremde Logos abgewiesen |
 | `apps/api/test/api-projects-time.test.ts` | 13 | Projekt-CRUD mit Kunde, fremder Kunde 422, Nummer eindeutig pro Mandant, Laufzeit, Löschschutz, Abschluss mit offenen Einreichungen, Rollenrechte; Zeit erfassen mit Validierung (Projektstatus, fremdes Projekt, Zukunft, Tageslimit), parallele Buchungen, Einreichen/Zurückweisen/Korrigieren/Freigeben, Selbstfreigabe, fremde Einträge, Dashboard, Modulabhängigkeiten |
 | `apps/api/test/api-assets.test.ts` | 6 | Baum in Hierarchiereihenfolge, Detail mit Pfad, Suche und Filter; Erfassen und Umhängen mit Audit; Zyklus, fremde und unbekannte übergeordnete Anlage 422; Tiefe 8 auch beim Umhängen von Teilbäumen; Nummer eindeutig, Koordinaten, Löschschutz; Rollen und Modulsperre |
 | `apps/api/test/api-maintenance.test.ts` | 5 | Demoaufträge mit Überfällig, Filter und Sortierung, Suche nach Nummer, Dashboard; fortlaufende Nummer, Statusablauf mit Audit (von, nach), Abschluss mit Ergebnis, Unveränderlichkeit; fremde Anlage, Person und Aufträge; Löschen nur offen, Anlage mit Aufträgen geschützt; Rollen und Modulsperre |
 | `apps/api/test/backup.test.ts` | 3 | Sicherung und Wiederherstellung aller Tabellen mit identischen Zeilen und Prüfsummen (inkl. Datei und erledigtem Auftrag); RLS und Trigger in der wiederhergestellten Datenbank; kein Überschreiben, beschädigte Sicherung erkannt |
+| `apps/api/test/api-tasks.test.ts` | 4 | Demoaufgaben mit Filtern (aktiv, überfällig, erledigt, Projekt, Suche, mir zugewiesen), Sortierung ohne Fälligkeit am Schluss, Dashboard; Erfassen, Erledigen, Wiedereröffnen, Ändern mit Audit; fremdes Projekt, fremde Person und fremde Aufgaben; Rollen, Projekt-Löschschutz, Modulsperre |
 | `apps/api/test/api-exports.test.ts` | 4 | CSV-Format und Formel-Schutz; Zeitexport mit Headern, nur eigene Zeiten, Audit; Rechte für alle Personen und Zeitraumgrenzen; Auftragsexport gefiltert, fremder Mandant gesperrt |
 | `apps/api/test/api-isolation.test.ts` | 19 | 401/403, identische Antwort für fremde/unbekannte Mandanten, fremde IDs lesen/ändern/löschen, Cross-Tenant-Referenz, Suche, Studio ohne Kundendaten, Rollen je Mandant, CSRF, Logout-Widerruf, Validierung, Audit, Rate Limit |
 | `apps/api/test/api-admin.test.ts` | 9 | Mandant aus Vorlage inkl. Audit, Modulsperre in API/Navigation mit Datenerhalt, Abhängigkeiten, Mandantensperre, Branding-Kontrast, Rechteausweitung, Systemrollen |
@@ -30,7 +31,24 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `tests/e2e/projects-time.spec.ts` | 3 | Projekt erfassen mit Validierung, Zeit buchen und einreichen, Freigabe und Zurückweisung durch andere Person, Korrektur, Lesezugriff ohne Zeiterfassung; axe-Prüfung |
 | `tests/e2e/assets.spec.ts` | 2 | Anlagenbaum, Unteranlage mit Koordinatenprüfung erfassen, Pfad, Umhängen ohne eigenen Teilbaum, Lesezugriff ohne Bearbeitung; axe-Prüfung |
 | `tests/e2e/maintenance.spec.ts` | 3 | Überfällig-Kennzeichen, Auftrag aus der Anlage erfassen, Validierung, Arbeit beginnen, Abschluss mit Pflicht-Ergebnis, erledigter Auftrag ohne Bearbeitung, Lesezugriff ohne Aktionen, CSV-Download von Aufträgen und Zeiten; axe-Prüfung |
+| `tests/e2e/tasks.spec.ts` | 2 | Dashboard-Kachel, Ansicht «Meine», Schnellaktion «Erledigt», Erfassen mit Validierung und Projekt, Statuswechsel, Projektkarte, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/platform.spec.ts` | 9 | Login, Dashboard, Kontakte (Validierung, Erfassen, Suche), fremder Mandant per URL, Lesezugriff, Studio (Mandant erstellen, Modul sperren/aktivieren), Rollen, Benutzer, Audit, mobile Navigation; axe-Prüfung auf allen Hauptseiten |
+
+## Ergebnisse (Meilenstein 7, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `pnpm lint` | bestanden (0 Fehler, 0 Warnungen) |
+| `pnpm typecheck` | bestanden |
+| `pnpm test` | 14 Dateien, **127/127 bestanden** |
+| `pnpm build` | bestanden (inkl. Seiten `/aufgaben`, `/aufgaben/neu`, `/aufgaben/[id]`) |
+| `pnpm test:e2e` | **19/19 bestanden** (Microsoft Edge), axe ohne WCAG-2.1-AA-Verstösse |
+| `pnpm audit --prod` | keine bekannten Schwachstellen |
+
+Vor dem letzten Lauf schlugen Prüfungen fehl, die feste Modullisten erwarteten:
+- Vorlagen, Navigation, Rollenrechte, Konfigurationsvorschau und Sicherungsmanifest enthalten jetzt zusätzlich «Aufgaben». Die Erwartungen wurden angepasst.
+- Die Tests zum Deaktivieren von «Projekte» schalten nun zuerst «Aufgaben» aus, weil Aufgaben von Projekten abhängen. Im Studio-Browsertest wurde das Veröffentlichen deshalb zu Recht verhindert.
+- Ein neuer API-Test erwartete die Feldnamen im Audit in fester Reihenfolge. Er vergleicht jetzt sortiert.
 
 ## Ergebnisse (Meilenstein 6, 2026-12-07, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
 

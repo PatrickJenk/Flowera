@@ -149,6 +149,7 @@ test('Studio: Konfiguration mit Vorschau veröffentlichen und zurücksetzen', as
   const panel = page.getByRole('region', { name: 'Konfiguration', exact: true });
   await panel.getByRole('textbox', { name: 'Name', exact: true }).fill('Demo Ingenieure GmbH (Pilot)');
   await panel.getByLabel('Zeiterfassung').uncheck();
+  await panel.getByLabel('Aufgaben').uncheck();
   await panel.getByLabel('Projekte').uncheck();
   await panel.getByRole('button', { name: 'Vorschau' }).click();
   await expect(panel.getByText('Name: «Demo Ingenieure GmbH» → «Demo Ingenieure GmbH (Pilot)»')).toBeVisible();

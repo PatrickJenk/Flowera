@@ -158,12 +158,18 @@ export class ProjectsService {
 
   async remove(ctx: FloweraRequestContext, id: string): Promise<void> {
     await this.db.run(tenantOf(ctx).id, async (tx) => {
-      const existing = await tx.project.findUnique({ where: { id }, include: { _count: { select: { timeEntries: true } } } });
+      const existing = await tx.project.findUnique({ where: { id }, include: { _count: { select: { timeEntries: true, tasks: true } } } });
       if (!existing) throw notFound('Projekt nicht gefunden');
       if (existing._count.timeEntries > 0) {
         throw conflict(
           'PROJECT_IN_USE',
           'Auf diesem Projekt ist Zeit erfasst. Setzen Sie es stattdessen auf «Abgeschlossen» oder «Abgebrochen».',
+        );
+      }
+      if (existing._count.tasks > 0) {
+        throw conflict(
+          'PROJECT_IN_USE',
+          'Diesem Projekt sind Aufgaben zugeordnet. Bitte zuerst die Aufgaben löschen oder einem anderen Projekt zuordnen.',
         );
       }
       await tx.project.delete({ where: { id } });

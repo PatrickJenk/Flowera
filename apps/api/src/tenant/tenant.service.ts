@@ -87,6 +87,14 @@ export class TenantService {
             where: { status: { in: ['open', 'planned', 'in_progress'] }, dueDate: { lt: toDbDate(todayInZurich()) } },
           })
         : null,
+      myOpenTaskCount: can('tasks.read')
+        ? await tx.task.count({ where: { assigneeId: ctx.user!.id, status: { in: ['open', 'in_progress'] } } })
+        : null,
+      myOverdueTaskCount: can('tasks.read')
+        ? await tx.task.count({
+            where: { assigneeId: ctx.user!.id, status: { in: ['open', 'in_progress'] }, dueDate: { lt: toDbDate(todayInZurich()) } },
+          })
+        : null,
       enabledModules: t.enabledModules
         .map((key) => registry.get(key)!)
         .filter((m) => !m.alwaysEnabled)

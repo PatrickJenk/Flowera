@@ -85,7 +85,7 @@ describe('Branchenvorlagen', () => {
   });
   it('aktiviert nur verfügbare Module und meldet geplante', () => {
     expect(registry.resolveTemplate('energy')).toEqual({
-      enable: ['contacts', 'projects', 'time', 'assets', 'maintenance'],
+      enable: ['contacts', 'projects', 'time', 'tasks', 'assets', 'maintenance'],
       planned: [],
     });
   });

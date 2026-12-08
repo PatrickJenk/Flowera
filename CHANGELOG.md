@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.7.0 · Meilenstein 7 Aufgaben (2026-12-08)
+
+### Hinzugefügt
+- Modul **Aufgaben** (Phase 3), abhängig von «Projekte», in allen Branchenvorlagen:
+  - Titel, Beschreibung, Priorität, Fälligkeit, zuständige Person und Projekt (alles ausser Titel optional)
+  - Status offen, in Arbeit, erledigt; erledigte Aufgaben können wieder geöffnet werden
+  - Ansichten: nicht erledigt, mir zugewiesen, überfällig, erledigt, alle; Suche auch nach Projekt
+  - Schnellaktion «Erledigt» direkt in der Liste
+- Dashboard-Kachel «Meine Aufgaben» mit Anzahl überfälliger Aufgaben
+- Projektseite: Karte «Offene Aufgaben» mit Link «Aufgabe erfassen»
+- Migration `0007_tasks`: RLS, zusammengesetzte Fremdschlüssel, CHECK für «erledigt», Rechte für Systemrollen (additiv)
+- Audit-Texte für Aufgaben und Exporte
+- ADR 0012, docs/Meilenstein_7.md
+- Tests: 4 API-Tests, 2 RLS-Tests, 2 Browsertests
+
+### Geändert
+- Projekte mit Aufgaben können nicht gelöscht werden (409 `PROJECT_IN_USE`).
+- Navigation: «Aufgaben» steht nach «Zeiterfassung».
+
 ## 0.6.0 · Meilenstein 6 Sicherung, Wiederherstellung und Exporte (2026-12-07)
 
 ### Hinzugefügt

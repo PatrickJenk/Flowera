@@ -1,6 +1,6 @@
 import { type DashboardData, formatMinutes } from '@flowera/contracts';
 import { Badge, Card, EmptyState, PageHeader, Stat } from '@flowera/ui';
-import { Activity, AlertTriangle, CheckCircle2, Clock, Contact, FolderKanban, Puzzle, Users, Wrench } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, Clock, Contact, FolderKanban, ListChecks, Puzzle, Users, Wrench } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorPage } from '@/components/error-page';
@@ -45,6 +45,19 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
               value={formatNumber(d.pendingApprovalCount)}
               hint="Zeiten prüfen"
               icon={<CheckCircle2 className="size-4" />}
+            />
+          </Link>
+        )}
+        {d.myOpenTaskCount !== null && (
+          <Link
+            href={`/t/${slug}/aufgaben?ansicht=meine`}
+            className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <Stat
+              label="Meine Aufgaben"
+              value={formatNumber(d.myOpenTaskCount)}
+              hint={d.myOverdueTaskCount ? `Nicht erledigt, davon ${formatNumber(d.myOverdueTaskCount)} überfällig` : 'Nicht erledigt'}
+              icon={<ListChecks className="size-4" />}
             />
           </Link>
         )}

@@ -11,6 +11,9 @@
     "assets": [],
     "maintenance": [
       "assets"
+    ],
+    "tasks": [
+      "projects"
     ]
   },
   "templates": {
@@ -18,18 +21,21 @@
       "contacts",
       "projects",
       "time",
+      "tasks",
       "assets",
       "maintenance"
     ],
     "engineering": [
       "contacts",
       "projects",
-      "time"
+      "time",
+      "tasks"
     ],
     "craft": [
       "contacts",
       "projects",
-      "time"
+      "time",
+      "tasks"
     ]
   }
 }

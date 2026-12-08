@@ -59,7 +59,7 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 
 | GET | `/t/{slug}/projects[/{id}]` | `projects.read` + Modul aktiv |
 | POST, PATCH | `/t/{slug}/projects[/{id}]` | `projects.write` + Modul aktiv |
-| DELETE | `/t/{slug}/projects/{id}` | `projects.delete` + Modul aktiv |
+| DELETE | `/t/{slug}/projects/{id}` | `projects.delete` + Modul aktiv; 409 `PROJECT_IN_USE` bei erfasster Zeit oder Aufgaben |
 | GET | `/t/{slug}/time-entries[/{id}]` | `time.entries.own` (eigene); `scope=all` zusätzlich `time.entries.read` oder `time.entries.approve` |
 | GET | `/t/{slug}/time-entries/export?from&to[&scope&status&projectId]` | `time.entries.own`; CSV, höchstens 366 Tage, `scope=all` mit `time.entries.read` oder `time.entries.approve`, Audit `time.export` |
 | POST, PATCH, DELETE | `/t/{slug}/time-entries[/{id}]` | `time.entries.own`, nur eigene Entwürfe oder zurückgewiesene Einträge |
@@ -77,6 +77,11 @@ REST unter `/api/v1`. Die OpenAPI-Spezifikation wird aus den Controllern und Zod
 | PATCH | `/t/{slug}/maintenance-orders/{id}` | `maintenance.write`; ohne Status; 409 `MAINTENANCE_FINAL` bei erledigten Aufträgen |
 | POST | `/t/{slug}/maintenance-orders/{id}/status` | `maintenance.write`; `{ status, note }`, `note` Pflicht für `completed` und `cancelled`; 409 `MAINTENANCE_TRANSITION_INVALID`, `MAINTENANCE_STATUS_UNCHANGED`, `MAINTENANCE_FINAL` |
 | DELETE | `/t/{slug}/maintenance-orders/{id}` | `maintenance.delete`; nur offene Aufträge (409 `MAINTENANCE_NOT_DELETABLE`) |
+| GET | `/t/{slug}/tasks` | `tasks.read` + Modul aktiv; Filter `q` (Titel, Beschreibung, Projekt), `status` (einzeln oder `active`), `assignee=me`, `projectId`, `overdue=true`, `sort` (`dueDate`, `priority`, `-createdAt`, `-completedAt`), Seiten |
+| GET | `/t/{slug}/tasks/{id}` | `tasks.read` |
+| POST | `/t/{slug}/tasks` | `tasks.write`; 422 bei fremdem Projekt oder fremder Person |
+| PATCH | `/t/{slug}/tasks/{id}` | `tasks.write`; Angaben und `status`; «erledigt» setzt Zeitpunkt und Person; 409 `TASK_STATUS_UNCHANGED` |
+| DELETE | `/t/{slug}/tasks/{id}` | `tasks.delete` |
 
 Kontakte: Query `q` (Name, E-Mail, Ort), `type` (`person`, `company`), `sort` (`name`, `-name`, `createdAt`, `-createdAt`).
 

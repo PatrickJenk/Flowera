@@ -31,7 +31,7 @@ describe('Konfigurationsversionen', () => {
     expect(state.body.current).toEqual({
       name: 'Demo Energie AG',
       brandColor: '#0F766E',
-      modules: ['assets', 'contacts', 'maintenance', 'projects', 'time'],
+      modules: ['assets', 'contacts', 'maintenance', 'projects', 'tasks', 'time'],
       logoAssetId: null,
     });
   });
@@ -126,6 +126,7 @@ describe('Konfigurationsversionen', () => {
       { field: 'name', from: 'Demo Energie AG (Pilot)', to: 'Demo Energie AG' },
       { field: 'module', module: 'assets', moduleName: 'Anlagen', to: 'enabled' },
       { field: 'module', module: 'maintenance', moduleName: 'Instandhaltung', to: 'enabled' },
+      { field: 'module', module: 'tasks', moduleName: 'Aufgaben', to: 'enabled' },
     ]);
     await studio
       .post(`${base(energyId)}/config/versions/1/restore`)

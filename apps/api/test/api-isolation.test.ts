@@ -133,8 +133,14 @@ describe('Rollen und Berechtigungen', () => {
   it('liefert Navigation passend zu Berechtigungen', async () => {
     const viewer = await login(app, USERS.energyViewer);
     const ctx = await viewer.get(`${E}/context`).expect(200);
-    expect(ctx.body.navigation.map((n: { path: string }) => n.path)).toEqual(['kontakte', 'projekte', 'anlagen', 'instandhaltung']);
-    expect(ctx.body.permissions).toEqual(['assets.read', 'contacts.read', 'maintenance.read', 'projects.read']);
+    expect(ctx.body.navigation.map((n: { path: string }) => n.path)).toEqual([
+      'kontakte',
+      'projekte',
+      'aufgaben',
+      'anlagen',
+      'instandhaltung',
+    ]);
+    expect(ctx.body.permissions).toEqual(['assets.read', 'contacts.read', 'maintenance.read', 'projects.read', 'tasks.read']);
   });
 });
 

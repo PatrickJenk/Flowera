@@ -73,6 +73,23 @@ export const MODULES: readonly ModuleManifest[] = [
     dataModels: ['TimeEntry'],
   },
   {
+    key: 'tasks',
+    name: 'Aufgaben',
+    description: 'Aufgaben mit Zuständigkeit, Fälligkeit und optionalem Projektbezug.',
+    version: '0.1.0',
+    category: 'business',
+    status: 'available',
+    dependencies: ['projects'],
+    permissions: [
+      { key: 'tasks.read', label: 'Aufgaben anzeigen' },
+      { key: 'tasks.write', label: 'Aufgaben erfassen, bearbeiten und erledigen' },
+      { key: 'tasks.delete', label: 'Aufgaben löschen' },
+    ],
+    navigation: [{ label: 'Aufgaben', path: 'aufgaben', icon: 'tasks', permission: 'tasks.read' }],
+    apiRoutes: ['tasks'],
+    dataModels: ['Task'],
+  },
+  {
     key: 'assets',
     name: 'Anlagen',
     description: 'Technisches Anlagenregister mit Hierarchie und Standort.',
@@ -110,7 +127,12 @@ export const MODULES: readonly ModuleManifest[] = [
 
 /** Entspricht docs/Branchenvorlagen.json (Konsistenz wird per Test geprüft). */
 export const TEMPLATES: readonly IndustryTemplate[] = [
-  { key: 'energy', name: 'Energieversorgung', version: '0.1.0', modules: ['contacts', 'projects', 'time', 'assets', 'maintenance'] },
-  { key: 'engineering', name: 'Ingenieurwesen', version: '0.1.0', modules: ['contacts', 'projects', 'time'] },
-  { key: 'craft', name: 'Handwerk', version: '0.1.0', modules: ['contacts', 'projects', 'time'] },
+  {
+    key: 'energy',
+    name: 'Energieversorgung',
+    version: '0.1.0',
+    modules: ['contacts', 'projects', 'time', 'tasks', 'assets', 'maintenance'],
+  },
+  { key: 'engineering', name: 'Ingenieurwesen', version: '0.1.0', modules: ['contacts', 'projects', 'time', 'tasks'] },
+  { key: 'craft', name: 'Handwerk', version: '0.1.0', modules: ['contacts', 'projects', 'time', 'tasks'] },
 ];
