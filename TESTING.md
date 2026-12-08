@@ -16,7 +16,7 @@ Tests verwenden ausschliesslich synthetische Daten.
 | Datei | Tests | Inhalt |
 | --- | --- | --- |
 | `packages/module-registry/src/registry.test.ts` | 15 | Zyklen, unbekannte/geplante Abhängigkeiten, Aktivieren/Deaktivieren, Vorlagen = `docs/Branchenvorlagen.json`, Navigation |
-| `packages/contracts/src/contracts.test.ts` | 10 | Validierung, Normalisierung, Kontrastprüfung der Markenfarbe, Projektlaufzeit, Dauer-Eingabe («1:30», «1,5», «90m»), Zeitgrenzen; Wartungstermine (Monatsende, Schaltjahr, Wochen), nächste Fälligkeit, Intervall- und Vorlaufprüfung; Buchungsziel Projekt oder Auftrag |
+| `packages/contracts/src/contracts.test.ts` | 12 | Validierung, Normalisierung, Kontrastprüfung der Markenfarbe, Projektlaufzeit, Dauer-Eingabe («1:30», «1,5», «90m»), Zeitgrenzen; Wartungstermine (Monatsende, Schaltjahr, Wochen), nächste Fälligkeit, Intervall- und Vorlaufprüfung; Buchungsziel Projekt oder Auftrag; CSV-Leser (Semikolon, Komma, Anführungszeichen, BOM, Zeilennummern), Typ, Status und Datum aus dem Import |
 | `apps/api/test/config.test.ts` | 6 | Fail-closed-Konfiguration (Testmodus nie in Produktion, OIDC/HTTPS Pflicht) |
 | `apps/api/test/rls.test.ts` | 29 | SQL-Ebene: Rollenattribute, RLS auf allen Tabellen, kein Zugriff ohne Kontext, Schreibversuche in fremde Mandanten, Cross-Tenant-Fremdschlüssel, Spalten-Grants, unveränderliches Audit, Kontext-Reset bei gepoolter Verbindung (auch nach Fehler), Kontrollebene ohne Fachdaten; Projekte und Zeiten: Isolation, Cross-Tenant-Kunde/Projekt/Person, Dauer, Vier Augen, Unveränderlichkeit freigegebener Zeiten (auch für Eigentümerrolle), Laufzeit; Konfigurationsversionen unveränderlich und für Datenebene unsichtbar; Dateien nur des eigenen Mandanten, Typ- und Grössenregeln; Anlagen: Isolation, fremde übergeordnete Anlage (Fremdschlüssel), Zyklen und Tiefe per Trigger (auch Eigentümerrolle), Koordinaten- und Nummernregeln; Instandhaltung: Isolation, fremde Anlage und Person (Fremdschlüssel), Anfangsstatus, Statusablauf, Abschlussangaben, Unveränderlichkeit und Löschschutz erledigter Aufträge (auch Eigentümerrolle); Aufgaben: Isolation, fremdes Projekt und fremde Person (Fremdschlüssel), Abschlussangaben (CHECK); Wartungspläne: Isolation, Intervallprüfung, fremder Plan (Fremdschlüssel), ein offener Auftrag pro Plan (Teilindex), Planbezug unveränderlich, Löschschutz; Zeit auf Aufträgen: genau ein Ziel, fremder Auftrag (Fremdschlüssel), Löschschutz |
 | `apps/api/test/api-config.test.ts` | 7 | Ausgangsversion, Vorschau mit Unterschieden und Problemen, Veröffentlichen mit optimistischer Sperre, Einzeländerungen versioniert (Status nicht), Rücksetzen mit Datenerhalt, Logo-Prüfung (SVG, Signatur, Grösse), Logo nur für Mitglieder, fremde Logos abgewiesen |
@@ -25,6 +25,7 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `apps/api/test/api-maintenance.test.ts` | 5 | Demoaufträge mit Überfällig, Filter und Sortierung, Suche nach Nummer, Dashboard; fortlaufende Nummer, Statusablauf mit Audit (von, nach), Abschluss mit Ergebnis, Unveränderlichkeit; fremde Anlage, Person und Aufträge; Löschen nur offen, Anlage mit Aufträgen geschützt; Rollen und Modulsperre |
 | `apps/api/test/backup.test.ts` | 3 | Sicherung und Wiederherstellung aller Tabellen mit identischen Zeilen und Prüfsummen (inkl. Datei und erledigtem Auftrag); RLS und Trigger in der wiederhergestellten Datenbank; kein Überschreiben, beschädigte Sicherung erkannt |
 | `apps/api/test/api-maintenance-plans.test.ts` | 5 | Demopläne, Erzeugung fälliger Pläne mit Nummer, Planbezug, Person und Audit, kein zweiter Lauf; sofort erzeugen, kein zweiter offener Auftrag, nächster Termin nach Abschluss, pausierter Plan; verpasste Termine übersprungen (Audit), neuer Rhythmus; fremde Anlage, Validierung, Rollen, Löschschutz für Pläne und Anlagen, Modulsperre; Hintergrundjob nur für Mandanten mit aktivem Modul, Audit ohne Person |
+| `apps/api/test/api-asset-import.test.ts` | 3 | Prüfen ohne Speichern, Import mit Hierarchie in beliebiger Reihenfolge, Anführungszeichen, Koordinaten, Datum, Audit; Fehler pro Zeile (Typ, Status, Datum, Koordinate, doppelte und vergebene Nummer, unbekannte und fremde übergeordnete Anlage, Zyklus, fehlende Nummer) ohne Speichern; Kopfzeile, Tiefe 8, Rechte, CSRF, Validierung, Modulsperre |
 | `apps/api/test/api-time-orders.test.ts` | 3 | Zeit auf Auftrag erfassen, einreichen, freigeben, Summen am Auftrag (inkl. Demodaten), Audit; genau ein Ziel, unbekannter und abgebrochener Auftrag, abgeschlossener Auftrag buchbar, Einreichen auf abgebrochenen Auftrag gesperrt, Zielwechsel; Löschschutz, CSV-Spalten, Modulsperre |
 | `apps/api/test/api-tasks.test.ts` | 4 | Demoaufgaben mit Filtern (aktiv, überfällig, erledigt, Projekt, Suche, mir zugewiesen), Sortierung ohne Fälligkeit am Schluss, Dashboard; Erfassen, Erledigen, Wiedereröffnen, Ändern mit Audit; fremdes Projekt, fremde Person und fremde Aufgaben; Rollen, Projekt-Löschschutz, Modulsperre |
 | `apps/api/test/api-exports.test.ts` | 4 | CSV-Format und Formel-Schutz; Zeitexport mit Headern, nur eigene Zeiten, Audit; Rechte für alle Personen und Zeitraumgrenzen; Auftragsexport gefiltert, fremder Mandant gesperrt |
@@ -32,12 +33,29 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `apps/api/test/api-admin.test.ts` | 9 | Mandant aus Vorlage inkl. Audit, Modulsperre in API/Navigation mit Datenerhalt, Abhängigkeiten, Mandantensperre, Branding-Kontrast, Rechteausweitung, Systemrollen |
 | `apps/api/test/oidc.test.ts` | 8 | Vollständiger OIDC-Flow gegen lokalen OpenID Provider, keine Selbstregistrierung, unbestätigte E-Mail, ungültiger State, Anbieter nicht erreichbar, Testmodus deaktiviert, MFA-Pflicht (`amr`) für Plattform-Admins, konfigurierbarer E-Mail-Claim (`xms_edov`) |
 | `tests/e2e/projects-time.spec.ts` | 3 | Projekt erfassen mit Validierung, Zeit buchen und einreichen, Freigabe und Zurückweisung durch andere Person, Korrektur, Lesezugriff ohne Zeiterfassung; axe-Prüfung |
+| `tests/e2e/anlagen-import.spec.ts` | 2 | Import-Seite mit Vorlage, fehlerhafte Datei mit Fehler pro Zeile ohne Import, korrigierte Datei prüfen und importieren, Anlage mit Pfad; Lesende ohne Import; axe-Prüfung |
 | `tests/e2e/assets.spec.ts` | 2 | Anlagenbaum, Unteranlage mit Koordinatenprüfung erfassen, Pfad, Umhängen ohne eigenen Teilbaum, Lesezugriff ohne Bearbeitung; axe-Prüfung |
 | `tests/e2e/maintenance.spec.ts` | 3 | Überfällig-Kennzeichen, Auftrag aus der Anlage erfassen, Validierung, Arbeit beginnen, Abschluss mit Pflicht-Ergebnis, erledigter Auftrag ohne Bearbeitung, Lesezugriff ohne Aktionen, CSV-Download von Aufträgen und Zeiten; axe-Prüfung |
 | `tests/e2e/wartungsplaene.spec.ts` | 2 | Planliste mit pausiertem Plan, «Fällige Pläne jetzt prüfen», Plan erfassen mit Validierung, «Auftrag jetzt erzeugen», Auftrag zeigt Plan, Plan pausieren, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/tasks.spec.ts` | 2 | Dashboard-Kachel, Ansicht «Meine», Schnellaktion «Erledigt», Erfassen mit Validierung und Projekt, Statuswechsel, Projektkarte, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/zeit-auftraege.spec.ts` | 2 | «Zeit buchen» am Auftrag, Vorauswahl des Auftrags, Erfassen, Zielspalte, Umschalten auf Projekt, Summen am Auftrag, Lesezugriff ohne Buchung; axe-Prüfung |
 | `tests/e2e/platform.spec.ts` | 9 | Login, Dashboard, Kontakte (Validierung, Erfassen, Suche), fremder Mandant per URL, Lesezugriff, Studio (Mandant erstellen, Modul sperren/aktivieren), Rollen, Benutzer, Audit, mobile Navigation; axe-Prüfung auf allen Hauptseiten |
+
+## Ergebnisse (Meilenstein 11, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `pnpm lint` | bestanden (0 Fehler, 0 Warnungen) |
+| `pnpm typecheck` | bestanden |
+| `pnpm test` | 17 Dateien, **148/148 bestanden** |
+| `pnpm build` | bestanden (inkl. Seite `/anlagen/import`) |
+| `pnpm test:e2e` | **25/25 bestanden** (Microsoft Edge), axe ohne WCAG-2.1-AA-Verstösse |
+| `pnpm audit --prod` | keine bekannten Schwachstellen |
+
+Vor dem letzten Lauf schlugen Prüfungen fehl:
+- Eine leere Anlagennummer ergab zwei Meldungen (Pflichtfeld und Format). Der Import zeigt jetzt pro Feld nur die erste Meldung.
+- Der API-Test erwartete Audit-Metadaten in der Liste; diese gibt die API bewusst nicht aus. Der Test prüft jetzt Aktion und Ergebnis.
+- Der Browsertest suchte den Namen der übergeordneten Anlage im Pfad; der Pfad zeigt Nummern. Der Test wurde angepasst.
 
 ## Container-Test (2026-12-08, Docker Desktop 29.10.1, Compose 5.8.1, lokal)
 

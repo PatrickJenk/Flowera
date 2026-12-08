@@ -13,6 +13,7 @@ import { ContactsController } from './contacts/contacts.controller.js';
 import { ContactsService } from './contacts/contacts.service.js';
 import { PlatformDb, TenantDb } from './db/db.service.js';
 import { AssetsController } from './assets/assets.controller.js';
+import { AssetImportService } from './assets/asset-import.service.js';
 import { AssetsService } from './assets/assets.service.js';
 import { MaintenanceController } from './maintenance/maintenance.controller.js';
 import { MaintenanceService } from './maintenance/maintenance.service.js';
@@ -75,6 +76,7 @@ export class AppModule {
         ProjectsService,
         TimeService,
         AssetsService,
+        AssetImportService,
         MaintenanceService,
         MaintenancePlansService,
         MaintenanceScheduler,

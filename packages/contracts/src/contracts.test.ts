@@ -12,7 +12,11 @@ import {
   formatMinutes,
   nextOccurrenceAfter,
   occurrence,
+  parseAssetStatus,
+  parseAssetType,
+  parseCsv,
   parseDuration,
+  parseSwissDate,
   timeEntryTargetLabel,
   updateProjectSchema,
   updateTimeEntrySchema,
@@ -129,5 +133,37 @@ describe('Wartungspläne', () => {
     expect(createMaintenancePlanSchema.safeParse({ ...base, intervalValue: 1, leadDays: 400 }).success).toBe(false);
     expect(formatInterval(1, 'year')).toBe('jedes Jahr');
     expect(formatInterval(3, 'month')).toBe('alle 3 Monate');
+  });
+});
+
+describe('Anlagen-Import', () => {
+  it('liest CSV mit Semikolon oder Komma, Anführungszeichen, BOM und Zeilennummern', () => {
+    const bom = String.fromCharCode(0xfeff);
+    const text = `${bom}Nummer;Name\r\nA-1;"Station; ""Nord"""\r\n\r\nA-2;"zwei${String.fromCharCode(10)}Zeilen"\r\nA-3;x`;
+    expect(parseCsv(text)).toEqual([
+      { line: 1, cells: ['Nummer', 'Name'] },
+      { line: 2, cells: ['A-1', 'Station; "Nord"'] },
+      { line: 4, cells: ['A-2', `zwei${String.fromCharCode(10)}Zeilen`] },
+      { line: 6, cells: ['A-3', 'x'] },
+    ]);
+    expect(parseCsv('Nummer,Name,Typ\nB-1,Kabel Nord,cable')).toEqual([
+      { line: 1, cells: ['Nummer', 'Name', 'Typ'] },
+      { line: 2, cells: ['B-1', 'Kabel Nord', 'cable'] },
+    ]);
+  });
+
+  it('erkennt Typ, Status und Datum in Schweizer Schreibweise', () => {
+    expect(parseAssetType('Trafostation')).toBe('transformer_station');
+    expect(parseAssetType('transformer_station')).toBe('transformer_station');
+    expect(parseAssetType('pv-anlage')).toBe('pv_plant');
+    expect(parseAssetType('Rakete')).toBeNull();
+    expect(parseAssetStatus('')).toBe('in_operation');
+    expect(parseAssetStatus('ausser betrieb')).toBe('out_of_service');
+    expect(parseAssetStatus('kaputt')).toBeNull();
+    expect(parseSwissDate('1.3.2021')).toBe('2021-03-01');
+    expect(parseSwissDate('2021-03-01')).toBe('2021-03-01');
+    expect(parseSwissDate('')).toBeNull();
+    expect(parseSwissDate('31.02.2024')).toBeUndefined();
+    expect(parseSwissDate('März 2021')).toBeUndefined();
   });
 });

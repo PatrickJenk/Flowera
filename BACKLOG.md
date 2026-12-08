@@ -31,7 +31,7 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 - PostGIS (`geography`), Umkreissuche, LV95-Koordinaten, Kartenansicht nach Datenschutzprüfung
 - Fachkataloge (Spannungsebenen, Leistungsklassen) mit dem Pilotkunden
 - Schrittweises Laden des Anlagenbaums für mehr als 2000 Anlagen
-- Import von Anlagen (CSV) mit Vorschau
+- ~~Import von Anlagen (CSV) mit Vorschau~~ (Meilenstein 11, ADR 0016); Aktualisieren bestehender Anlagen per Import offen
 
 ## Weitere Punkte aus Meilenstein 3
 

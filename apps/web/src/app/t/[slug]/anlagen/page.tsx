@@ -1,6 +1,6 @@
 import { ASSET_STATUS_LABELS, ASSET_TYPE_LABELS, type Asset, type AssetTreeNode, type Paginated } from '@flowera/contracts';
 import { Alert, Badge, Card, EmptyState, Input, PageHeader, Select, Table, Td, Th, buttonClass } from '@flowera/ui';
-import { Cable, Plus, Search } from 'lucide-react';
+import { Cable, Plus, Search, Upload } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorPage } from '@/components/error-page';
@@ -27,10 +27,16 @@ export default async function AssetsPage({ params, searchParams }: { params: Pro
       description="Technisches Anlagenregister mit Hierarchie und Standort."
       actions={
         canWrite && (
-          <Link href={`${base}/neu`} className={buttonClass('primary')}>
-            <Plus className="size-4" aria-hidden />
-            Neue Anlage
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`${base}/import`} className={buttonClass('secondary')}>
+              <Upload className="size-4" aria-hidden />
+              Importieren
+            </Link>
+            <Link href={`${base}/neu`} className={buttonClass('primary')}>
+              <Plus className="size-4" aria-hidden />
+              Neue Anlage
+            </Link>
+          </div>
         )
       }
     />

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.0 · Meilenstein 11 Anlagen-Import (2026-12-08)
+
+### Hinzugefügt
+- **Anlagen aus CSV importieren** (Excel, Semikolon oder Komma, UTF-8 oder ANSI), mit Vorlage zum Herunterladen
+- Zwei Schritte: «Datei prüfen» zeigt jede Zeile mit ihren Fehlern; «Importieren» speichert nur, wenn alle Zeilen gültig sind, in einer Transaktion
+- Hierarchie über «Übergeordnete Nummer» (bestehende Anlage oder Zeile derselben Datei), mit Prüfung von Zyklen und höchstens 8 Ebenen
+- Typ und Status als Bezeichnung oder Schlüssel, Datum als TT.MM.JJJJ, Koordinaten mit Komma
+- Schaltfläche «Importieren» in der Anlagenliste (nur mit Schreibrecht), Audit-Eintrag `asset.import`
+- ADR 0016, docs/Meilenstein_11.md
+- Tests: 3 API-Tests, 2 Contract-Tests, 2 Browsertests
+
 ## 0.10.1 · Container-Test mit Docker (2026-12-08)
 
 ### Geprüft
