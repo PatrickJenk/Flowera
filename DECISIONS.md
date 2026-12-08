@@ -19,6 +19,7 @@
 | [0014](docs/adr/0014-container-images.md) | Container-Images, Laufzeit-Weiterleitung und Produktions-Smoke-Test | angenommen |
 | [0015](docs/adr/0015-zeit-auf-auftraegen.md) | Zeit auf Instandhaltungsaufträge buchen | angenommen |
 | [0016](docs/adr/0016-anlagen-import.md) | Anlagen-Import aus CSV | angenommen |
+| [0017](docs/adr/0017-globale-suche.md) | Globale Suche | angenommen |
 
 ## Offene Entscheidungen
 

@@ -17,6 +17,7 @@ import { type AuditInput, AuditService } from '../common/audit.service.js';
 import { fromDbDate, toDbDate, todayInZurich } from '../common/dates.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
+import { containsText } from '../common/search.js';
 import { TenantDb, type Tx } from '../db/db.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { tenantOf } from '../tenant/tenant.service.js';
@@ -89,9 +90,9 @@ export class MaintenancePlansService {
         query.q
           ? {
               OR: [
-                { title: { contains: query.q, mode: 'insensitive' } },
-                { asset: { number: { contains: query.q, mode: 'insensitive' } } },
-                { asset: { name: { contains: query.q, mode: 'insensitive' } } },
+                { title: containsText(query.q) },
+                { asset: { number: containsText(query.q) } },
+                { asset: { name: containsText(query.q) } },
               ],
             }
           : {},

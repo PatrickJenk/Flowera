@@ -1,6 +1,6 @@
 'use client';
 import { cx } from '@flowera/ui';
-import { Menu, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -23,6 +23,8 @@ interface AppShellProps {
   brandColor?: string;
   /** Logo des Mandanten (gleicher Origin); wird auf weissem Grund angezeigt. */
   contextLogoUrl?: string | null;
+  /** Ziel der globalen Suche (GET mit `q`); ohne Angabe kein Suchfeld. */
+  searchAction?: string;
   children: ReactNode;
 }
 
@@ -36,6 +38,7 @@ export function AppShell({
   switchHref,
   brandColor,
   contextLogoUrl,
+  searchAction,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -47,7 +50,8 @@ export function AppShell({
 
   const isActive = (href: string, exact?: boolean) => (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
 
-  const sidebar = (
+  /** Sidebar für Desktop (`d`) und mobiles Menü (`m`); Präfix hält IDs eindeutig. */
+  const sidebar = (prefix: string) => (
     <nav aria-label="Hauptnavigation" className="flex h-full flex-col bg-sidebar text-sidebar-text">
       <div className="px-5 pt-5 pb-4">
         <Link href={homeHref} className="block w-32">
@@ -69,6 +73,26 @@ export function AppShell({
           )}
         </div>
       </div>
+      {searchAction && (
+        <form role="search" aria-label="Alles durchsuchen" action={searchAction} className="px-3 pb-4" onSubmit={() => setOpen(false)}>
+          <label htmlFor={`${prefix}-global-search`} className="sr-only">
+            Suche in allen Bereichen
+          </label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" aria-hidden />
+            <input
+              id={`${prefix}-global-search`}
+              name="q"
+              type="search"
+              minLength={2}
+              maxLength={100}
+              placeholder="Suchen …"
+              autoComplete="off"
+              className="h-9 w-full rounded-md border border-white/10 bg-white pr-2 pl-8 text-sm text-ink placeholder:text-muted focus:ring-2 focus:ring-sidebar-active focus:outline-none"
+            />
+          </div>
+        </form>
+      )}
       <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
         {sections.map((section, index) => (
           <div key={section.title ?? index}>
@@ -110,7 +134,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[16rem_1fr]" style={style}>
-      <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen">{sidebar}</aside>
+      <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen">{sidebar('d')}</aside>
       <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:hidden">
         <Link href={homeHref} className="w-24">
           <Image src="/brand/flowera-logo.svg" alt="Flowera" width={350} height={120} className="h-auto w-full" />
@@ -128,7 +152,7 @@ export function AppShell({
       </div>
       {open && (
         <div id="mobile-nav" className="fixed inset-0 top-[57px] z-40 lg:hidden">
-          {sidebar}
+          {sidebar('m')}
         </div>
       )}
       <main id="inhalt" className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">

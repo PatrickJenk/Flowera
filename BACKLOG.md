@@ -49,7 +49,7 @@ Quelle: [docs/Backlog.csv](docs/Backlog.csv) (Status nachgeführt). «Umgesetzt�
 
 ## Weitere Punkte aus Meilenstein 1
 
-- Globale Suche
+- ~~Globale Suche~~ (Meilenstein 12, ADR 0017)
 - Nonce-basierte CSP
 - Gemeinsamer Speicher für Rate Limiting bei mehreren Instanzen
 - Internationalisierung (Textkatalog), Dark Mode aktivieren

@@ -21,6 +21,7 @@ import { CSV_MAX_ROWS, csvDate, csvDateTime, toCsv } from '../common/csv.js';
 import { fromDbDate, toDbDate, todayInZurich } from '../common/dates.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
+import { containsText } from '../common/search.js';
 import { TenantDb, type Tx } from '../db/db.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { tenantOf } from '../tenant/tenant.service.js';
@@ -68,7 +69,7 @@ function toDto(row: OrderRow, today: string): MaintenanceOrder {
 }
 
 /** `IH-000012` oder `12` → 12; sonst null. */
-function sequenceFromSearch(q: string): number | null {
+export function sequenceFromSearch(q: string): number | null {
   const match = /^(?:IH-?)?0*(\d{1,9})$/i.exec(q.trim());
   return match ? Number(match[1]) : null;
 }
@@ -316,9 +317,9 @@ function buildQuery(
       query.q
         ? {
             OR: [
-              { title: { contains: query.q, mode: 'insensitive' } },
-              { asset: { number: { contains: query.q, mode: 'insensitive' } } },
-              { asset: { name: { contains: query.q, mode: 'insensitive' } } },
+              { title: containsText(query.q) },
+              { asset: { number: containsText(query.q) } },
+              { asset: { name: containsText(query.q) } },
               ...(sequence !== null ? [{ sequence }] : []),
             ],
           }

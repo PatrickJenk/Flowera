@@ -26,6 +26,7 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `apps/api/test/backup.test.ts` | 3 | Sicherung und Wiederherstellung aller Tabellen mit identischen Zeilen und Prüfsummen (inkl. Datei und erledigtem Auftrag); RLS und Trigger in der wiederhergestellten Datenbank; kein Überschreiben, beschädigte Sicherung erkannt |
 | `apps/api/test/api-maintenance-plans.test.ts` | 5 | Demopläne, Erzeugung fälliger Pläne mit Nummer, Planbezug, Person und Audit, kein zweiter Lauf; sofort erzeugen, kein zweiter offener Auftrag, nächster Termin nach Abschluss, pausierter Plan; verpasste Termine übersprungen (Audit), neuer Rhythmus; fremde Anlage, Validierung, Rollen, Löschschutz für Pläne und Anlagen, Modulsperre; Hintergrundjob nur für Mandanten mit aktivem Modul, Audit ohne Person |
 | `apps/api/test/api-asset-import.test.ts` | 3 | Prüfen ohne Speichern, Import mit Hierarchie in beliebiger Reihenfolge, Anführungszeichen, Koordinaten, Datum, Audit; Fehler pro Zeile (Typ, Status, Datum, Koordinate, doppelte und vergebene Nummer, unbekannte und fremde übergeordnete Anlage, Zyklus, fehlende Nummer) ohne Speichern; Kopfzeile, Tiefe 8, Rechte, CSRF, Validierung, Modulsperre |
+| `apps/api/test/api-search.test.ts` | 4 | Treffer in Anlagen, Aufträgen und Kontakten, Auftragsnummer, keine Treffer aus anderen Mandanten; höchstens 5 Treffer mit Total; nur Bereiche mit aktivem Modul und Leserecht, fremder Mandant 403; Mindestlänge, Höchstlänge, Anmeldung; `%`, `_` und `\` als Text in Suche und allen Listen |
 | `apps/api/test/api-time-orders.test.ts` | 3 | Zeit auf Auftrag erfassen, einreichen, freigeben, Summen am Auftrag (inkl. Demodaten), Audit; genau ein Ziel, unbekannter und abgebrochener Auftrag, abgeschlossener Auftrag buchbar, Einreichen auf abgebrochenen Auftrag gesperrt, Zielwechsel; Löschschutz, CSV-Spalten, Modulsperre |
 | `apps/api/test/api-tasks.test.ts` | 4 | Demoaufgaben mit Filtern (aktiv, überfällig, erledigt, Projekt, Suche, mir zugewiesen), Sortierung ohne Fälligkeit am Schluss, Dashboard; Erfassen, Erledigen, Wiedereröffnen, Ändern mit Audit; fremdes Projekt, fremde Person und fremde Aufgaben; Rollen, Projekt-Löschschutz, Modulsperre |
 | `apps/api/test/api-exports.test.ts` | 4 | CSV-Format und Formel-Schutz; Zeitexport mit Headern, nur eigene Zeiten, Audit; Rechte für alle Personen und Zeitraumgrenzen; Auftragsexport gefiltert, fremder Mandant gesperrt |
@@ -39,7 +40,23 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `tests/e2e/wartungsplaene.spec.ts` | 2 | Planliste mit pausiertem Plan, «Fällige Pläne jetzt prüfen», Plan erfassen mit Validierung, «Auftrag jetzt erzeugen», Auftrag zeigt Plan, Plan pausieren, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/tasks.spec.ts` | 2 | Dashboard-Kachel, Ansicht «Meine», Schnellaktion «Erledigt», Erfassen mit Validierung und Projekt, Statuswechsel, Projektkarte, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/zeit-auftraege.spec.ts` | 2 | «Zeit buchen» am Auftrag, Vorauswahl des Auftrags, Erfassen, Zielspalte, Umschalten auf Projekt, Summen am Auftrag, Lesezugriff ohne Buchung; axe-Prüfung |
+| `tests/e2e/suche.spec.ts` | 1 | Suchfeld in der Navigation, Ergebnisse nach Bereich, Treffer öffnen, Auftragsnummer, leere Suche; axe-Prüfung |
 | `tests/e2e/platform.spec.ts` | 9 | Login, Dashboard, Kontakte (Validierung, Erfassen, Suche), fremder Mandant per URL, Lesezugriff, Studio (Mandant erstellen, Modul sperren/aktivieren), Rollen, Benutzer, Audit, mobile Navigation; axe-Prüfung auf allen Hauptseiten |
+
+## Ergebnisse (Meilenstein 12, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| `pnpm lint` | bestanden (0 Fehler, 0 Warnungen) |
+| `pnpm typecheck` | bestanden |
+| `pnpm test` | 18 Dateien, **152/152 bestanden** |
+| `pnpm build` | bestanden (inkl. Seite `/suche`) |
+| `pnpm test:e2e` | 25/26 im Gesamtlauf; der fehlgeschlagene Suchtest nach der Korrektur einzeln **1/1 bestanden** (Microsoft Edge), axe ohne WCAG-2.1-AA-Verstösse |
+
+Vor dem letzten Lauf schlugen Prüfungen fehl:
+- Der Platzhaltertest zeigte, dass `%` und `_` in allen Listensuchen als Platzhalter wirkten. Behoben mit `containsText`; der Test prüft jetzt auch, dass Namen mit `%`, `_` und `\` exakt gefunden werden.
+- Eine erste Fassung des Helfers war beim Schreiben über die Shell verfälscht (Backslashes) und ersetzte die Zeichen durch Text. Der verschärfte Test hätte das erkannt; die Datei wurde korrigiert.
+- Im Suchergebnis standen Nummer und Titel ohne Leerzeichen im Linktext («TS-102Trafostation …»), auch für Screenreader. Ein Leerzeichen wurde ergänzt.
 
 ## Ergebnisse (Meilenstein 11, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
 

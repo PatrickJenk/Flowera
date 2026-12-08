@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-Stand: 2026-12-08, Meilenstein 11 (Anlagen-Import aus CSV). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
+Stand: 2026-12-08, Meilenstein 12 (Globale Suche). Repository: GitHub `PatrickJenk/Flowera`, Branch `main`
 
 ## Umgesetzt und getestet
 
@@ -28,6 +28,7 @@ Stand: 2026-12-08, Meilenstein 11 (Anlagen-Import aus CSV). Repository: GitHub `
 | Container-Images (API, Migration, Web), Compose für den Betrieb, Produktions-Smoke-Test | fertig; Images in CI und lokal mit Docker gebaut, Compose lokal gestartet und geprüft |
 | Zeit auf Instandhaltungsaufträge mit Freigabe und Ausweis am Auftrag | fertig (MVP) |
 | Anlagen-Import aus CSV mit Prüfung pro Zeile, Hierarchie und Vorlage | fertig (nur Neuanlage) |
+| Globale Suche über alle lesbaren Bereiche | fertig (ILIKE, ohne Volltext) |
 | Audit Log (Plattform und Mandant) | fertig |
 | Design System (Tokens, Komponenten, Logos, responsiv, WCAG AA geprüft) | Grundlage fertig |
 

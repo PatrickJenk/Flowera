@@ -11,3 +11,4 @@ export * from './maintenance.js';
 export * from './maintenance-plans.js';
 export * from './tasks.js';
 export * from './asset-import.js';
+export * from './search.js';

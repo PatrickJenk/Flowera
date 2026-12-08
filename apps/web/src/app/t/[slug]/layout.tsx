@@ -36,6 +36,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
       switchHref={memberships > 1 || (me.ok && me.data.isPlatformAdmin) ? '/auswahl' : undefined}
       brandColor={tenant.brandColor}
       contextLogoUrl={tenant.logoUrl}
+      searchAction={`${base}/suche`}
     >
       {children}
     </AppShell>

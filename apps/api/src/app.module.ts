@@ -23,6 +23,8 @@ import { MaintenanceScheduler } from './maintenance/maintenance-scheduler.js';
 import { HealthController } from './health.controller.js';
 import { ProjectsController } from './projects/projects.controller.js';
 import { ProjectsService } from './projects/projects.service.js';
+import { SearchController } from './search/search.controller.js';
+import { SearchService } from './search/search.service.js';
 import { TasksController } from './tasks/tasks.controller.js';
 import { TasksService } from './tasks/tasks.service.js';
 import { StudioController } from './studio/studio.controller.js';
@@ -61,6 +63,7 @@ export class AppModule {
         MaintenanceController,
         MaintenancePlansController,
         TasksController,
+        SearchController,
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
@@ -81,6 +84,7 @@ export class AppModule {
         MaintenancePlansService,
         MaintenanceScheduler,
         TasksService,
+        SearchService,
         // Reihenfolge: zuerst Rate Limit, danach Zugriffskontrolle.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AccessGuard },

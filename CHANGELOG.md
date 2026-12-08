@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0 · Meilenstein 12 Globale Suche (2026-12-08)
+
+### Hinzugefügt
+- **Globale Suche** über Kontakte, Projekte, Aufgaben, Anlagen und Instandhaltungsaufträge; nur Bereiche mit Leserecht und aktivem Modul
+- Suchfeld in der Navigation (auch mobil), Seite «Suche» mit höchstens 5 Treffern pro Bereich und Link «Alle N anzeigen»
+- Auftragsnummern auch als «IH-000001» oder «1»
+- ADR 0017, docs/Meilenstein_12.md
+- Tests: 4 API-Tests, 1 Browsertest
+
+### Behoben
+- `%` und `_` wirkten in allen Listensuchen als Platzhalter (Suche nach «%» fand alles). Sie werden jetzt als Text gesucht.
+
 ## 0.11.0 · Meilenstein 11 Anlagen-Import (2026-12-08)
 
 ### Hinzugefügt

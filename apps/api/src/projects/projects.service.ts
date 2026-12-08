@@ -5,6 +5,7 @@ import { AuditService } from '../common/audit.service.js';
 import { fromDbDateOrNull, toDbDate } from '../common/dates.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
+import { containsText } from '../common/search.js';
 import { TenantDb, type Tx } from '../db/db.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { tenantCan, tenantOf } from '../tenant/tenant.service.js';
@@ -50,11 +51,7 @@ export class ProjectsService {
       ...(query.customerId ? { customerId: query.customerId } : {}),
       ...(query.q
         ? {
-            OR: [
-              { number: { contains: query.q, mode: 'insensitive' } },
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { customer: { name: { contains: query.q, mode: 'insensitive' } } },
-            ],
+            OR: [{ number: containsText(query.q) }, { name: containsText(query.q) }, { customer: { name: containsText(query.q) } }],
           }
         : {}),
     };

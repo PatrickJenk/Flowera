@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { AuditService } from '../common/audit.service.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
+import { containsText } from '../common/search.js';
 import { TenantDb, type Tx } from '../db/db.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { tenantOf } from '../tenant/tenant.service.js';
@@ -50,11 +51,7 @@ export class ContactsService {
       ...(query.type ? { type: query.type } : {}),
       ...(query.q
         ? {
-            OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { email: { contains: query.q, mode: 'insensitive' } },
-              { city: { contains: query.q, mode: 'insensitive' } },
-            ],
+            OR: [{ name: containsText(query.q) }, { email: containsText(query.q) }, { city: containsText(query.q) }],
           }
         : {}),
     };

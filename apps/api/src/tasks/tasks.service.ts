@@ -14,6 +14,7 @@ import { AuditService } from '../common/audit.service.js';
 import { fromDbDate, toDbDate, todayInZurich } from '../common/dates.js';
 import { conflict, notFound, unprocessable } from '../common/errors.js';
 import type { FloweraRequestContext } from '../common/request-context.js';
+import { containsText } from '../common/search.js';
 import { TenantDb, type Tx } from '../db/db.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { tenantOf } from '../tenant/tenant.service.js';
@@ -189,10 +190,10 @@ function buildQuery(
       query.q
         ? {
             OR: [
-              { title: { contains: query.q, mode: 'insensitive' } },
-              { description: { contains: query.q, mode: 'insensitive' } },
-              { project: { number: { contains: query.q, mode: 'insensitive' } } },
-              { project: { name: { contains: query.q, mode: 'insensitive' } } },
+              { title: containsText(query.q) },
+              { description: containsText(query.q) },
+              { project: { number: containsText(query.q) } },
+              { project: { name: containsText(query.q) } },
             ],
           }
         : {},
