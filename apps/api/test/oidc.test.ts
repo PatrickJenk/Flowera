@@ -2,6 +2,7 @@ import http from 'node:http';
 import net from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import Provider from 'oidc-provider';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { USERS, ownerClient, resetDatabase, startApp } from './helpers.js';
 
@@ -180,6 +181,23 @@ describe('OIDC Anmeldung', () => {
     const browser = new Browser();
     const res = await browser.fetch(`${webOrigin}/api/v1/auth/oidc/callback?code=abc&state=xyz`);
     expect(res.headers.get('location')).toBe(`${webOrigin}/login?fehler=sitzung`);
+  });
+
+  it('leitet bei nicht erreichbarem Anbieter zur Anmeldung mit Hinweis statt Fehler 500', async () => {
+    const closed = await freePort();
+    const offline = await startApp({
+      WEB_ORIGIN: 'http://localhost:3999',
+      FLOWERA_DEV_AUTH: 'disabled',
+      OIDC_ISSUER: `http://127.0.0.1:${closed}`,
+      OIDC_CLIENT_ID: 'flowera-test',
+      OIDC_CLIENT_SECRET: 'nur-fuer-tests',
+    });
+    try {
+      const res = await request(offline.getHttpServer()).get('/api/v1/auth/oidc/login').expect(302);
+      expect(res.headers.location).toBe('http://localhost:3999/login?fehler=nicht-erreichbar');
+    } finally {
+      await offline.close();
+    }
   });
 
   it('bietet den lokalen Testmodus nicht an, wenn er deaktiviert ist', async () => {

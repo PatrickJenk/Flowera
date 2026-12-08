@@ -20,5 +20,5 @@ Für den späteren Betrieb in der Schweiz braucht es lauffähige Images für API
 
 ## Konsequenzen
 - Die Images werden nirgends veröffentlicht. Registry und Hosting folgen mit der Kostenfreigabe vor dem Go-live.
-- Ein vollständiger Containerlauf (Compose mit allen Diensten) ist erst in CI oder auf dem Zielsystem möglich.
+- Nachtrag 2026-12-08: Docker Desktop ist inzwischen installiert. Der vollständige Lauf von `docker-compose.prod.yml` wurde lokal geprüft (TESTING.md). Dabei fiel auf, dass ein nicht erreichbarer OIDC-Anbieter zu Fehler 500 führte; die Anmeldung leitet jetzt mit Hinweis zur Login-Seite zurück.
 - TLS, Sicherungen im Betrieb und Überwachung sind nicht Teil der Images.

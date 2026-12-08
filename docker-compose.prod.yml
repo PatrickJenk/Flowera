@@ -1,5 +1,5 @@
-# Vorlage für den Betrieb mit Containern (ADR 0014). Nicht lokal ausgeführt (kein Docker auf dem
-# Entwicklungsrechner); die Images werden in der CI gebaut. Vor dem Einsatz: Hosting-Entscheid,
+# Vorlage für den Betrieb mit Containern (ADR 0014). Lokal mit Docker Desktop geprüft (TESTING.md);
+# die Images werden zusätzlich in der CI gebaut. Vor dem Einsatz: Hosting-Entscheid,
 # TLS-Proxy vor «web», echte OIDC-Konfiguration (Entra ID) und Geheimnisse aus einem Secret Store.
 #
 # Verwendung: Werte in einer nicht versionierten Datei (z. B. .env.prod) setzen, dann

@@ -82,7 +82,15 @@ export class AuthController {
   @Get('oidc/login')
   async oidcLogin(@Res() res: Response): Promise<void> {
     if (!this.oidc.enabled) throw notFound();
-    const { url, state } = await this.oidc.startLogin();
+    let login: Awaited<ReturnType<OidcService['startLogin']>>;
+    try {
+      login = await this.oidc.startLogin();
+    } catch {
+      // Anbieter nicht erreichbar (Ursache steht im Server-Log): verständlicher Hinweis statt Fehler 500.
+      res.redirect(302, `${this.config.webOrigin}/login?fehler=nicht-erreichbar`);
+      return;
+    }
+    const { url, state } = login;
     res.cookie(OIDC_STATE_COOKIE, JSON.stringify(state), {
       httpOnly: true,
       secure: this.config.secureCookies,

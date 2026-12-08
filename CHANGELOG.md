@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1 · Container-Test mit Docker (2026-12-08)
+
+### Geprüft
+- `docker-compose.prod.yml` lokal mit Docker Desktop gebaut und gestartet: Migration, Gesundheit, Sicherheitsheader, Testmodus gesperrt, Nicht-root, schreibgeschützt, Neustart mit Daten (TESTING.md)
+
+### Behoben
+- Ist der OIDC-Anbieter nicht erreichbar, leitet die Anmeldung mit dem Hinweis «Der Anmeldedienst ist zurzeit nicht erreichbar» zur Login-Seite zurück (vorher Fehler 500)
+
 ## 0.10.0 · Meilenstein 10 Zeit auf Instandhaltungsaufträge (2026-12-08)
 
 ### Hinzugefügt

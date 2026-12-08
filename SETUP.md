@@ -9,7 +9,7 @@
 | pnpm | 11.29.0 | Wird von `flowera.cmd` nach `.tools/pnpm-pkg` installiert |
 | PostgreSQL | 18 | Standard: eingebettet über `embedded-postgres` (kein Docker nötig) |
 | Microsoft Edge | aktuell | Nur für Browsertests |
-| Docker | optional | Alternative Datenbank über `docker-compose.yml` (ungetestet, siehe unten) |
+| Docker Desktop | optional | Container-Test des Betriebs (`docker-compose.prod.yml`, siehe unten); braucht die Windows-Komponente «VM-Plattform» (`wsl --install --no-distribution` als Administrator, danach Neustart) |
 
 Es wird nichts systemweit installiert. Werkzeuge, Paket-Cache und lokale Datenbankdateien liegen in `.tools/` (von Git ignoriert).
 
@@ -72,7 +72,24 @@ WEB_ORIGIN=https://flowera.example.ch OIDC_ISSUER=... OIDC_CLIENT_ID=... OIDC_CL
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-Web ist nur auf `127.0.0.1:3000` erreichbar; davor gehört ein Reverse Proxy mit TLS. Auf dem Entwicklungsrechner ist Docker nicht installiert. Die Images baut GitHub Actions (ohne Push). Lokal prüft `flowera smoke:prod` dieselben Produktionsbündel ohne Docker.
+Web ist nur auf `127.0.0.1:3000` erreichbar; davor gehört ein Reverse Proxy mit TLS. GitHub Actions baut die Images bei jedem Push (ohne Push in eine Registry). Ohne Docker prüft `flowera smoke:prod` dieselben Produktionsbündel.
+
+**Lokaler Container-Test** neben dem Entwicklungsserver: eigener Projektname, Wegwerf-Passwörter in einer Datei ausserhalb des Repositorys und ein anderer Port über eine Zusatzdatei:
+
+```yaml
+# containertest.override.yml
+services:
+  web:
+    ports: !override
+      - '127.0.0.1:3300:3000'
+```
+
+```bash
+docker compose -p flowera-containertest -f docker-compose.prod.yml -f containertest.override.yml --env-file containertest.env up -d --build
+docker compose -p flowera-containertest -f docker-compose.prod.yml -f containertest.override.yml --env-file containertest.env down -v
+```
+
+Die Anmeldung ist so nicht möglich: Produktion verlangt HTTPS und einen echten OIDC-Anbieter. Geprüft werden Start, Migration, Gesundheit, Header, Weiterleitung und Härtung (siehe TESTING.md).
 
 ## Datenbankrollen ausserhalb der lokalen Entwicklung
 

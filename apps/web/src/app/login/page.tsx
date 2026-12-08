@@ -11,6 +11,7 @@ const ERRORS: Record<string, string> = {
   unbekannt: 'Für dieses Konto ist kein Zugang eingerichtet. Bitte wenden Sie sich an Ihre Administration.',
   provider: 'Die Anmeldung beim Identitätsanbieter ist fehlgeschlagen. Bitte erneut versuchen.',
   sitzung: 'Die Anmeldung ist abgelaufen. Bitte erneut versuchen.',
+  'nicht-erreichbar': 'Der Anmeldedienst ist zurzeit nicht erreichbar. Bitte in einigen Minuten erneut versuchen.',
   mfa: 'Für Flowera Studio ist eine Anmeldung mit mehrstufiger Authentifizierung erforderlich.',
 };
 

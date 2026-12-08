@@ -30,7 +30,7 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `apps/api/test/api-exports.test.ts` | 4 | CSV-Format und Formel-Schutz; Zeitexport mit Headern, nur eigene Zeiten, Audit; Rechte für alle Personen und Zeitraumgrenzen; Auftragsexport gefiltert, fremder Mandant gesperrt |
 | `apps/api/test/api-isolation.test.ts` | 19 | 401/403, identische Antwort für fremde/unbekannte Mandanten, fremde IDs lesen/ändern/löschen, Cross-Tenant-Referenz, Suche, Studio ohne Kundendaten, Rollen je Mandant, CSRF, Logout-Widerruf, Validierung, Audit, Rate Limit |
 | `apps/api/test/api-admin.test.ts` | 9 | Mandant aus Vorlage inkl. Audit, Modulsperre in API/Navigation mit Datenerhalt, Abhängigkeiten, Mandantensperre, Branding-Kontrast, Rechteausweitung, Systemrollen |
-| `apps/api/test/oidc.test.ts` | 7 | Vollständiger OIDC-Flow gegen lokalen OpenID Provider, keine Selbstregistrierung, unbestätigte E-Mail, ungültiger State, Testmodus deaktiviert, MFA-Pflicht (`amr`) für Plattform-Admins, konfigurierbarer E-Mail-Claim (`xms_edov`) |
+| `apps/api/test/oidc.test.ts` | 8 | Vollständiger OIDC-Flow gegen lokalen OpenID Provider, keine Selbstregistrierung, unbestätigte E-Mail, ungültiger State, Anbieter nicht erreichbar, Testmodus deaktiviert, MFA-Pflicht (`amr`) für Plattform-Admins, konfigurierbarer E-Mail-Claim (`xms_edov`) |
 | `tests/e2e/projects-time.spec.ts` | 3 | Projekt erfassen mit Validierung, Zeit buchen und einreichen, Freigabe und Zurückweisung durch andere Person, Korrektur, Lesezugriff ohne Zeiterfassung; axe-Prüfung |
 | `tests/e2e/assets.spec.ts` | 2 | Anlagenbaum, Unteranlage mit Koordinatenprüfung erfassen, Pfad, Umhängen ohne eigenen Teilbaum, Lesezugriff ohne Bearbeitung; axe-Prüfung |
 | `tests/e2e/maintenance.spec.ts` | 3 | Überfällig-Kennzeichen, Auftrag aus der Anlage erfassen, Validierung, Arbeit beginnen, Abschluss mit Pflicht-Ergebnis, erledigter Auftrag ohne Bearbeitung, Lesezugriff ohne Aktionen, CSV-Download von Aufträgen und Zeiten; axe-Prüfung |
@@ -38,6 +38,24 @@ Tests verwenden ausschliesslich synthetische Daten.
 | `tests/e2e/tasks.spec.ts` | 2 | Dashboard-Kachel, Ansicht «Meine», Schnellaktion «Erledigt», Erfassen mit Validierung und Projekt, Statuswechsel, Projektkarte, Lesezugriff ohne Aktionen; axe-Prüfung |
 | `tests/e2e/zeit-auftraege.spec.ts` | 2 | «Zeit buchen» am Auftrag, Vorauswahl des Auftrags, Erfassen, Zielspalte, Umschalten auf Projekt, Summen am Auftrag, Lesezugriff ohne Buchung; axe-Prüfung |
 | `tests/e2e/platform.spec.ts` | 9 | Login, Dashboard, Kontakte (Validierung, Erfassen, Suche), fremder Mandant per URL, Lesezugriff, Studio (Mandant erstellen, Modul sperren/aktivieren), Rollen, Benutzer, Audit, mobile Navigation; axe-Prüfung auf allen Hauptseiten |
+
+## Container-Test (2026-12-08, Docker Desktop 29.10.1, Compose 5.8.1, lokal)
+
+`docker-compose.prod.yml` mit Wegwerf-Passwörtern, Platzhalter-OIDC und Port 3300 (SETUP.md):
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Pflichtwerte fehlen | Compose verweigert den Start (alle Passwörter, `WEB_ORIGIN`, OIDC) |
+| Build `api`, `migrate`, `web` | bestanden (API 515 MB, Web 386 MB, Migration 926 MB) |
+| Start | Datenbank mit Rollen-Init, Migration `0001` bis `0009` angewendet, API und Web «healthy» |
+| Web `/login` | 200, CSP, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy |
+| API über Web (`/api/v1/health`, `/auth/me`) | 200 bzw. 401 |
+| Testmodus | `/auth/options` liefert `devLogin: null`, `dev-login` antwortet 404 |
+| Härtung | API und Web als UID 1000, Dateisystem schreibgeschützt, alle Capabilities entfernt; nur Web veröffentlicht, nur auf 127.0.0.1 |
+| Neustart mit bestehendem Volume | Migration «No pending migrations», API und Web wieder «healthy» |
+| OIDC-Anbieter nicht erreichbar | zuerst **Fehler 500** (Befund). Behoben: Weiterleitung zu `/login?fehler=nicht-erreichbar` mit Hinweis; neuer OIDC-Test, im Container erneut geprüft |
+
+Nicht geprüft: TLS-Proxy, Anmeldung mit echtem Entra ID, Zielhosting.
 
 ## Ergebnisse (Meilenstein 10, 2026-12-08, Windows 11, Node 24.23.0, PostgreSQL 18.x eingebettet)
 

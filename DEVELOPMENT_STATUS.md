@@ -25,7 +25,7 @@ Stand: 2026-12-08, Meilenstein 10 (Zeit auf Instandhaltungsaufträge). Repositor
 | CSV-Export Zeiterfassung und Instandhaltung | fertig |
 | Modul Aufgaben (Zuständigkeit, Fälligkeit, Projektbezug, Dashboard, Projektkarte) | fertig (MVP) |
 | Wiederkehrende Wartungspläne mit automatischer Auftragserzeugung (Hintergrundjob) | fertig (MVP) |
-| Container-Images (API, Migration, Web), Compose für den Betrieb, Produktions-Smoke-Test | fertig; Images in CI gebaut, lokal ohne Docker geprüft |
+| Container-Images (API, Migration, Web), Compose für den Betrieb, Produktions-Smoke-Test | fertig; Images in CI und lokal mit Docker gebaut, Compose lokal gestartet und geprüft |
 | Zeit auf Instandhaltungsaufträge mit Freigabe und Ausweis am Auftrag | fertig (MVP) |
 | Audit Log (Plattform und Mandant) | fertig |
 | Design System (Tokens, Komponenten, Logos, responsiv, WCAG AA geprüft) | Grundlage fertig |
@@ -47,7 +47,7 @@ Stand: 2026-12-08, Meilenstein 10 (Zeit auf Instandhaltungsaufträge). Repositor
 1. **OIDC nur gegen Test-Provider geprüft**: Entra ID ist entschieden und dokumentiert (docs/ENTRA_ID.md). Ein Test mit echtem Entra Mandanten und echten Claims steht aus
 2. **Bestehende Mandanten**: Projekte, Zeiterfassung, Aufgaben, Anlagen und Instandhaltung müssen in Studio aktiviert werden (ADR 0007). Die Demomandanten erhalten sie über `flowera db:reset --ja`
 3. **CI** läuft auf GitHub Actions grün (2026-12-08, Commit `cfa999f`: Prüfungen, Tests, E2E, Smoke-Test, drei Images). Frühere Läufe scheiterten an der fehlenden Freigabe des Linux-Build-Skripts von `embedded-postgres`
-4. **Container-Images** werden nur in CI gebaut (kein Docker lokal). Lokal geprüft sind dieselben Bündel per `pnpm smoke:prod`. Ein Lauf von `docker-compose.prod.yml` steht aus
+4. **Container-Betrieb** ist lokal mit Docker Desktop geprüft (2026-12-08), aber ohne TLS, echten OIDC-Anbieter und Zielhosting. Diese folgen mit der Kostenfreigabe vor dem Go-live
 5. **ESLint 9** ist als «deprecated» markiert, aber nötig für die Next.js-Plugins. Upgrade, sobald die Plugins ESLint 10 unterstützen
 
 Details: [TESTING.md](TESTING.md), [SECURITY.md](SECURITY.md)
